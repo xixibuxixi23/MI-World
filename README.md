@@ -92,17 +92,17 @@ python scripts/run_world_rollout.py /path/to/episode outputs/mixed-npc \
 
 All stages have dedicated scripts in `train_scripts/` and runnable recipes in [`configs/recipes.json`](configs/recipes.json) (print any `torchrun` command with `python -m miworld.recipe <stage>`):
 
-| Stage | Script | Initialization |
-| --- | --- | --- |
-| `global_observer` | `train_scripts/train_global_observer.py` | Upstream [VGGT](https://github.com/facebookresearch/vggt) (`--vggt-checkpoint`) |
-| `global_skeletons` | `train_scripts/build_global_skeletons.py` | Frozen `observer.pt` |
-| `global_vae3d` | `train_scripts/train_global_vae3d.py` | From scratch |
-| `global_latent_flow` | `train_scripts/train_global_latent_flow.py` | From scratch (frozen `vae3d.pt`) |
-| `local_writer` | `train_scripts/train_local_writer.py` | From scratch |
-| `generator_bidir` | `train_scripts/train_generator_bidir.py` | From scratch |
-| `generator_causal` | `train_scripts/train_generator_causal.py` | `runs/generator_bidir/best.pt` (or from scratch) |
-| `generator_dmd` | `train_scripts/train_generator_dmd.py` | Distills `runs/generator_causal/best.pt` vs `runs/generator_bidir/best.pt` |
-| `npc_policy` | `train_scripts/train_npc_policy.py` | From scratch (frozen `world_generator.pt`) |
+| Stage | Script |
+| --- | --- |
+| `global_observer` | `train_scripts/train_global_observer.py` |
+| `global_skeletons` | `train_scripts/build_global_skeletons.py` |
+| `global_vae3d` | `train_scripts/train_global_vae3d.py` |
+| `global_latent_flow` | `train_scripts/train_global_latent_flow.py` |
+| `local_writer` | `train_scripts/train_local_writer.py` |
+| `generator_bidir` | `train_scripts/train_generator_bidir.py` |
+| `generator_causal` | `train_scripts/train_generator_causal.py` |
+| `generator_dmd` | `train_scripts/train_generator_dmd.py` |
+| `npc_policy` | `train_scripts/train_npc_policy.py` |
 
 ## Dataset Generation
 
