@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MI-World — Multi-Inhabitant World Models with 3D Evolution</title>
+  <meta name="description" content="MI-World: An interactive multi-inhabitant world model coupling synchronized multi-character simulation with an evolving canonical 3D voxel state." />
+  <link rel="icon" type="image/png" href="assets/figs/logo.png" />
+  <link rel="stylesheet" href="styles.css?v=20261219g" />
+</head>
+<body id="top">
+  <div id="scroll-progress" class="progress" aria-hidden="true"></div>
+
+  <!-- Clean Editorial Navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">MI-World</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#overview">Overview</a>
+        <a href="#evolve">Dual-Camera Evolve</a>
+        <a href="#demos">Gallery</a>
+        <a href="#long-horizon">Long-Horizon</a>
+        <a href="#method">Method</a>
+        <a href="#citation">BibTeX</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Warm-Alabaster Editorial Hero -->
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-badge hero-venue">Preprint</div>
+        <h1 class="hero-wordmark">MI-World</h1>
+        <p class="hero-subtitle">Multi-Inhabitant World Models with 3D Evolution</p>
+
+        <div class="hero-authors" aria-label="Authors">
+          <span class="author">Kaixi Cong<sup>1*</sup></span>,
+          <span class="author">Ruicheng Zhang<sup>1*†</sup></span>,
+          <span class="author">Zunnan Xu<sup>2</sup></span>,
+          <span class="author">Zhizhou Zhong<sup>3</sup></span>,
+          <span class="author">Xinyu Wang<sup>1</sup></span>,
+          <span class="author">Jiankang Deng<sup>4</sup></span>,
+          <span class="author">Jun Zhou<sup>1✉</sup></span>,
+          <span class="author">Shangchen Zhou<sup>4✉</sup></span>
+        </div>
+        <div class="hero-affiliations" aria-label="Affiliations">
+          <span><sup>1</sup>Tsinghua University</span>
+          <span><sup>2</sup>Nanyang Technological University</span>
+          <span><sup>3</sup>The Hong Kong University of Science and Technology</span>
+          <span><sup>4</sup>Imperial College London</span>
+        </div>
+        <div class="hero-notes">
+          <span><sup>*</sup>Equal contribution</span>
+          <span class="aff-dot" aria-hidden="true">·</span>
+          <span><sup>†</sup>Project lead</span>
+          <span class="aff-dot" aria-hidden="true">·</span>
+          <span><sup>✉</sup>Corresponding authors</span>
+        </div>
+
+        <p class="hero-tagline">What one inhabitant changes, every other camera inherits—grounded in a persistent canonical 3D world state.</p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="assets/MI-World.pdf" target="_blank" rel="noopener">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+            Paper
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/xixibuxixi23/MI-World" target="_blank" rel="noopener">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+            GitHub
+          </a>
+          <a class="btn btn-ghost" href="#" data-placeholder-link="arXiv">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            arXiv
+          </a>
+          <a class="btn btn-ghost" href="https://huggingface.co/xixibuxixi/MI-World" target="_blank" rel="noopener">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            Weights
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Overview & Teaser -->
+    <section id="overview" class="section section-alt">
+      <div class="wrap">
+        <span class="eyebrow">Overview</span>
+        <h2>A frame is not a change in the world.</h2>
+        <p class="section-lead">
+          Current interactive world models rely primarily on video generation, where visual impacts look plausible while the underlying physical state remains unchanged. When multiple characters share a scene, that disconnect breaks immediately. <strong>MI-World</strong> couples multi-character simulation with an evolving 3D voxel map and structured entity records—so every placed block, removed cavity, health change, and off-screen NPC edit persists across all cameras.
+        </p>
+
+        <figure class="paper-figure">
+          <img src="assets/figs/teaser.png?v=20261218g" alt="MI-World system overview: shared 3D world initialization, writing, and multi-view rendering" />
+          <figcaption>
+            <strong>System Overview:</strong> Human players and autonomous NPCs share one persistent canonical 3D voxel world and entity state. Global spatial completion expands unobserved coordinates without overwriting prior edits, local dynamics commit joint actions, and perspective video streams render directly from the updated state.
+          </figcaption>
+        </figure>
+
+        <div class="pillars">
+          <div class="pillar">
+            <span class="pillar-num">01 · PERSISTENT GEOMETRY</span>
+            <h3>Removed blocks stay gone.</h3>
+            <p>A known-coordinate mask <em>K<sub>t</sub></em> marks excavated air as permanently known, preventing erased structures from reappearing when cameras turn away.</p>
+          </div>
+          <div class="pillar">
+            <span class="pillar-num">02 · SHARED ENTITY STATE</span>
+            <h3>Every interaction lands.</h3>
+            <p>Character poses, inventory items, and health updates commit deterministically under persistent identities so multi-view observations never contradict each other.</p>
+          </div>
+          <div class="pillar">
+            <span class="pillar-num">03 · AUTONOMOUS INHABITANTS</span>
+            <h3>Off-screen work persists.</h3>
+            <p>Text-guided NPCs execute closed-loop actions from their own rendered visual features, leaving durable structures waiting when human players arrive later.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Dual-Camera Frontier Expansion (6 High-Relief Sculpted 3D Clips) -->
+    <section id="evolve" class="section">
+      <div class="wrap">
+        <span class="eyebrow">Live Frontier Expansion · Dual Synchronized Cameras</span>
+        <h2>The 3D world grows as both explorers move.</h2>
+        <p class="section-lead">
+          In pure end-to-end closed loop with zero ground-truth voxels, whenever either explorer's sliding horizon enters unknown space (<em>K<sub>t</sub> = 0</em>), our unified 3D latent-flow Global World Writer synthesizes new frontier terrain—glacial ice spires, desert sandstone monuments, coastal mountain peaks, red terracotta badlands, woodland-to-desert coasts, and snowy conifer glaciers—while strictly freezing established coordinates (<em>K<sub>t</sub> = 1</em>, zero overwrites). Both first-person streams and tracked 3D camera frustums update in real time.
+        </p>
+
+        <div class="video-grid">
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/dual_lf_ice_spikes.mp4?v=20261218p" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Glacial Ice Spires &amp; Snow Plain</h3>
+            <span class="video-spec">Frontier Growth</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/dual_lf_desert_pyramid.mp4?v=20261218p" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Desert Pyramid &amp; Golden Dunes</h3>
+            <span class="video-spec">Frontier Growth</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/dual_lf_ocean_mtn_peak.mp4?v=20261218p" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Coastal Mountain Peak &amp; Sea</h3>
+            <span class="video-spec">Frontier Growth</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/dual_lf_badlands_canyon.mp4?v=20261218p" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Red Terracotta Badlands Canyon</h3>
+            <span class="video-spec">Frontier Growth</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/dual_lf_forest_to_desert.mp4?v=20261218p" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Woodland-to-Desert Coastline</h3>
+            <span class="video-spec">Biome Transition</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/dual_lf_snow_glacier.mp4?v=20261218p" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Spruce Forest &amp; Glacier Foothills</h3>
+            <span class="video-spec">Frontier Growth</span>
+          </div>
+        </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Unified Single-Active Tabbed Gallery (40 Curated Multi-Inhabitant Clips = 46 Section Demos) -->
+    <section id="demos" class="section section-alt">
+      <div class="wrap">
+        <span class="eyebrow">Qualitative Gallery · 100% Pure End-to-End Closed-Loop</span>
+        <h2>Multi-inhabitant consistency, architecture &amp; shared worlds.</h2>
+        <p class="section-lead">
+          Every demonstration runs without ground-truth future states or ground-truth 3D voxels—spanning long-horizon consistency, mutual orbit &amp; return revisit tests alongside 2-player, 3-player, and 4-player worlds covering autonomous NPCs, houses, watchtowers, bridges, persistent mining, and open-terrain exploration. Switch categories below to browse scenes; click any video for fullscreen view.
+        </p>
+
+        <div class="tab-strip" role="tablist" aria-label="Demo categories">
+        <button class="cat-tab active" data-tab="consist_2p" type="button" role="tab" aria-selected="true">Consistency &amp; Persistence <span class="tab-count">10</span></button>
+        <button class="cat-tab" data-tab="build_2p" type="button" role="tab" aria-selected="false">2-Player Worlds <span class="tab-count">10</span></button>
+        <button class="cat-tab" data-tab="roam_3p" type="button" role="tab" aria-selected="false">3-Player Worlds <span class="tab-count">10</span></button>
+        <button class="cat-tab" data-tab="worlds_4p" type="button" role="tab" aria-selected="false">4-Player Worlds <span class="tab-count">10</span></button>
+        </div>
+
+      <div class="tab-panel active" data-panel="consist_2p">
+        <p class="panel-intro">Long-horizon 2-player consistency, mutual counter-orbit, out-of-view turn-away &amp; return revisit, and persistent edit tests—verifying that excavated trenches, constructed walls, terrain landmarks, and co-present character views remain geometrically locked when cameras leave and return.</p>
+        <div class="video-grid">
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/persist_2p_glacial_excavate_337f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Glacial Trench &amp; Wall Revisit</h3>
+            <span class="video-spec">Edit &amp; Revisit</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/persist_2p_coastal_brick_337f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Coastal Peninsula Brick &amp; Trench</h3>
+            <span class="video-spec">Edit &amp; Revisit</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/persist_2p_flower_oak_edits_337f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Wildflower Grove Timber Build</h3>
+            <span class="video-spec">Edit &amp; Revisit</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/revisit_2p_birch_cathedral_321f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Birch Forest Walk-Away &amp; Return</h3>
+            <span class="video-spec">Long Revisit</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/orbit_2p_lakeshore_woods_297f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Lakeshore Oak &amp; Reed Orbit</h3>
+            <span class="video-spec">Mutual Orbit</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/reunite_2p_snow_stone_ridge_297f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Alpine Stone Ridge Reunion</h3>
+            <span class="video-spec">Traverse &amp; Reunite</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/consist_2p_snow_pine_sweep_241f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Snowy Pine &amp; Crag Panorama</h3>
+            <span class="video-spec">Panoramic Sweep</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/consist_2p_solaris_stone_wall_225f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Stone-Brick Monument Inspect</h3>
+            <span class="video-spec">Cross-View Edit</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/memory_2p_solaris_wildflower_225f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Wildflower Woodland Dual Return</h3>
+            <span class="video-spec">Dual Look-Away</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ground_2p_solaris_poppy_grove_225f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Poppy-Oak Glade Anchored View</h3>
+            <span class="video-spec">Anchored Return</span>
+          </div>
+        </article>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="build_2p">
+        <p class="panel-intro">Two synchronized viewpoints paired with a live sculpted 3D voxel diorama—spanning autonomous closed-loop NPCs, snowy stone-brick architecture, flower-hill bridges, mushroom-island co-mining, badlands quarrying, coastal timber harvesting, and woodland exploration.</p>
+        <div class="video-grid">
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/cl_brick_cube_2x2x2.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Oak Woodland Brick Structure</h3>
+            <span class="video-spec">Autonomous NPC</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/cl_fill_hole_dirt.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Hillside Ground-Cavity Repair</h3>
+            <span class="video-spec">Autonomous NPC</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_2p_snow_stone_house.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Snowy Spruce Stone-Brick Cabin</h3>
+            <span class="video-spec">Co-op Build</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_2p_flower_stone_bridge.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Wildflower Hillside Stone Bridge</h3>
+            <span class="video-spec">Co-op Bridge</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_2p_mushroom_mine.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Mushroom Island Sandstone Quarry</h3>
+            <span class="video-spec">Persistent Mining</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_2p_badlands_quarry.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Red-Sand Badlands Quarrying</h3>
+            <span class="video-spec">Co-op Mining</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_2p_timber_harvest.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Coastal Island Timber Harvest</h3>
+            <span class="video-spec">Co-op Editing</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/expand_mountain_peak_2p.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Misty Ocean Ridge Traverse</h3>
+            <span class="video-spec">Map Expansion</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/memory_forest_revisit_2p.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Emerald Forest Timber Clearing</h3>
+            <span class="video-spec">Scene Revisit</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/expand_birch_forest_2p.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">White-Birch Woodland Exploration</h3>
+            <span class="video-spec">Map Expansion</span>
+          </div>
+        </article>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="roam_3p">
+        <p class="panel-intro">Three simultaneous first-person viewpoints paired with the live sculpted canonical 3D voxel world—covering houses, watchtowers, hillside bridges, savanna &amp; glacial co-mining, coastal exploration, and autonomous NPCs.</p>
+        <div class="video-grid">
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/dramatic_valley_house_3p.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Emerald Valley Brick House</h3>
+            <span class="video-spec">Co-op Build</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_3p_sandstone_house.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Sunlit Clearing Sandstone Cabin</h3>
+            <span class="video-spec">Co-op Build</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_3p_hillside_bridge.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Emerald Hillside Brick Bridge</h3>
+            <span class="video-spec">Co-op Bridge</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/cl3_flower_cobble_floor.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Flower Forest Cobblestone Floor</h3>
+            <span class="video-spec">Autonomous NPC</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_3p_brick_tower.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Terraced Canyon Ridge Watchtower</h3>
+            <span class="video-spec">Co-op Tower</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/tr_roam3_beach_house.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Coastal Headland Brick House</h3>
+            <span class="video-spec">Build &amp; Roam</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_3p_savanna_mine.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Savanna Acacia Cobblestone Quarry</h3>
+            <span class="video-spec">Persistent Mining</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/roam_3p_badlands_reunite.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Terracotta Island Shoreline Reunion</h3>
+            <span class="video-spec">Traverse &amp; Reunite</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/tr_npc3_badlands_floor.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Desert Oasis Brick Platform</h3>
+            <span class="video-spec">Autonomous NPC</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/cl3_snow_brick_mine.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Glacial Ice-Spire Brick Removal</h3>
+            <span class="video-spec">Persistent Mining</span>
+          </div>
+        </article>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="worlds_4p">
+        <p class="panel-intro">Four inhabitants sharing rich 3D worlds simultaneously—sandstone houses, brick bridges, stone-brick, giant-mushroom &amp; sunflower watchtowers, dual-builder timber &amp; glacial walls, open badlands expeditions, and dense forest orbits.</p>
+        <div class="video-grid">
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_4p_badlands_house.mp4?v=20261219b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Terracotta Mesa Sandstone House</h3>
+            <span class="video-spec">Co-op Build</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_4p_brick_bridge.mp4?v=20261219b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Sunlit Meadow Brick Bridge</h3>
+            <span class="video-spec">Co-op Bridge</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_4p_stonebrick_tower.mp4?v=20261219f" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Woodland Plain Stone Watchtower</h3>
+            <span class="video-spec">Co-op Tower</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_4p_sunflower_tower.mp4?v=20261219b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Sunflower Hills Timber Watchtower</h3>
+            <span class="video-spec">Co-op Tower</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_4p_sandstone_wall.mp4?v=20261219a" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Glacial Canyon Interlocking Wall</h3>
+            <span class="video-spec">Co-op Build</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_4p_mushroom_tower.mp4?v=20261219d" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Giant Mushroom Island Watchtower</h3>
+            <span class="video-spec">Co-op Tower</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/coop_4p_meadow_wood_wall.mp4?v=20261219d" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Emerald Hillcrest Timber Wall</h3>
+            <span class="video-spec">Dual Builders</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/roam_4p_badlands_traverse.mp4?v=20261219e" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Red-Sand Badlands Expedition</h3>
+            <span class="video-spec">Shared Roam</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/memory_hills_4p.mp4?v=20261219a" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Alpine Mountain Ridge &amp; Ravine</h3>
+            <span class="video-spec">Shared Roam</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/memory_pine_orbit_4p.mp4?v=20261219a" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Dense Pine Canopy Clearing Orbit</h3>
+            <span class="video-spec">Shared Orbit</span>
+          </div>
+        </article>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Ultra-Long Horizon Continuous Two-Player Closed-Loop Rollouts (8 Standalone 2P + 3D Clips) -->
+    <section id="long-horizon" class="section">
+      <div class="wrap">
+        <span class="eyebrow">Extended Horizon · Continuous Two-Player Closed-Loop Rollouts</span>
+        <h2>Two inhabitants, one continuous living world.</h2>
+        <p class="section-lead">
+          Across continuous extended-horizon closed-loop rollouts, two players freely hike across varied biomes, construct and revisit shared structures over repeated out-of-cache look-away cycles, and complete multi-lap mutual orbits—maintaining persistent 3D geometry far beyond the rolling attention window without visual blur or drift.
+        </p>
+
+        <div class="video-grid">
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_indist_coastal_peninsula_769f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Coastal Peninsula Shore &amp; Reunion</h3>
+            <span class="video-spec">Shoreline Freeplay</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_indist_glacial_spires_769f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Glacial Mountain Pass &amp; Stone Arch</h3>
+            <span class="video-spec">Alpine Freeplay</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_indist_birch_grove_769f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Silver-Birch Forest Hike &amp; Return</h3>
+            <span class="video-spec">Forest Freeplay</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_indist_desert_pyramid_769f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Desert Temple Dunes &amp; Oasis Hike</h3>
+            <span class="video-spec">Desert Freeplay</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_2p_stone_monument_1537f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Stone-Brick Monument Multi-Cycle Return</h3>
+            <span class="video-spec">Long Persistence</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_2p_snow_cabin_1521f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Snowy Spruce Cabin Multi-Cycle Return</h3>
+            <span class="video-spec">Cabin Persistence</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_2p_coastal_island_1537f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Sandy Island Wall &amp; Trench Persistence</h3>
+            <span class="video-spec">Island Persistence</span>
+          </div>
+        </article>
+        <article class="video-item">
+          <div class="cinema-frame">
+            <video data-src="assets/videos/ulong_2p_lakeshore_orbit_1665f.mp4?v=20261220b" muted loop playsinline preload="none"></video>
+            <span class="expand-chip">Expand ⤢</span>
+          </div>
+          <div class="video-meta">
+            <h3 class="video-title">Lakeshore Oak Grove Multi-Lap Orbit</h3>
+            <span class="video-spec">Continuous Orbit</span>
+          </div>
+        </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Canonical State & Method -->
+    <section id="method" class="section section-alt">
+      <div class="wrap">
+        <span class="eyebrow">Method</span>
+        <h2>Decoupled 3D evolution, state-conditioned rendering.</h2>
+        <p class="section-lead">
+          MI-World separates global spatial synthesis from local action-driven physical transitions, binding every camera and autonomous policy to a single canonical state.
+        </p>
+
+        <div class="state-grid">
+          <div>
+            <p class="equation">S<sub>t</sub> = (V<sub>t</sub>, K<sub>t</sub>, C<sub>t</sub>, L<sub>t</sub>)</p>
+            <div class="symbol-row">
+              <b>V<sub>t</sub></b>
+              <span>Sparse 3D voxel categories across the continuously expanding world volume.</span>
+            </div>
+            <div class="symbol-row">
+              <b>K<sub>t</sub></b>
+              <span>Known-coordinate write mask. Stored air after excavation remains permanently known and protected from overwrites.</span>
+            </div>
+            <div class="symbol-row">
+              <b>C<sub>t</sub></b>
+              <span>Persistent character state records—world pose, camera orientation, held item, and health under stable identities.</span>
+            </div>
+            <div class="symbol-row">
+              <b>L<sub>t</sub></b>
+              <span>Ordered interaction log recording committed block placements, excavations, and combat hits across all inhabitants.</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="module-item">
+              <span class="module-kicker">Writer I · Global Spatial Completion</span>
+              <h3>Global World Writer</h3>
+              <p>Unprojects initial RGB views into 3D surfaces and completes unobserved 48³ frontier tiles via 3D latent rectified flow strictly where <em>K<sub>t</sub> = 0</em>, preserving all established geometry.</p>
+            </div>
+            <div class="module-item">
+              <span class="module-kicker">Writer II · Local Physical Dynamics</span>
+              <h3>Local World Writer</h3>
+              <p>Consumes 13³ local neighborhoods and 8-step joint player + NPC controls to predict synchronized poses, block edits, and combat hits—committing changes deterministically even off-screen.</p>
+            </div>
+            <div class="module-item">
+              <span class="module-kicker">Generator · Views &amp; Autonomous Policy</span>
+              <h3>World Generator</h3>
+              <p>Projects the updated canonical 3D state into each camera for causal flow-matching video generation, while a one-way NPC branch reads own-view visual features and text goals to close the perception-action loop.</p>
+            </div>
+          </div>
+        </div>
+
+        <figure class="paper-figure" style="margin-bottom: 0;">
+          <img src="assets/figs/module.png" alt="Detailed architecture of Global World Writer, Local World Writer, and World Generator" />
+          <figcaption>
+            <strong>Module Architecture:</strong> Global World Writer (Stage 1 initial RGB unprojection + Stage 2 RGB-free 48³ latent-flow completion with hard-lock), Local World Writer (6-block joint-action Transformer with kinematic pose &amp; sparse event decoders), and World Generator (12-block causal flow-matching video branch + one-way frozen-backbone NPC policy branch).
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 5: BibTeX -->
+    <section id="citation" class="section">
+      <div class="wrap">
+        <div class="wrap-narrow" style="margin: 0 auto; width: 100%;">
+          <h3 style="margin-bottom: 0.85rem;">BibTeX</h3>
+          <div class="bib-box">
+            <button id="copy-bib-btn" class="copy-bib-btn" type="button">Copy BibTeX</button>
+<pre id="bibtex-code">@article{cong2026miworld,
+  title   = {MI-World: Multi-Inhabitant World Models with 3D Evolution},
+  author  = {Cong, Kaixi and Zhang, Ruicheng and Xu, Zunnan and Zhong, Zhizhou and Wang, Xinyu and Deng, Jiankang and Zhou, Jun and Zhou, Shangchen},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-brand">MI-World</span>
+      <span>Preprint · All 54 demos rendered in pure end-to-end closed loop.</span>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Cinema Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Cinema preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <h3 id="lb-title" class="lightbox-title">Demo Preview</h3>
+        <div class="mini-controls">
+          <button id="lb-prev" class="mini-btn" type="button">← Prev</button>
+          <button id="lb-next" class="mini-btn" type="button">Next →</button>
+          <button id="lb-speed" class="mini-btn" type="button">1×</button>
+          <button id="lb-close" class="mini-btn" type="button">✕ Close</button>
+        </div>
+      </div>
+      <div id="lb-media" class="lightbox-media"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=20261219i"></script>
+</body>
+</html>
