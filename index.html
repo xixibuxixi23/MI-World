@@ -6,7 +6,7 @@
   <title>MI-World — Multi-Inhabitant World Models with 3D Evolution</title>
   <meta name="description" content="MI-World: An interactive multi-inhabitant world model coupling synchronized multi-character simulation with an evolving canonical 3D voxel state." />
   <link rel="icon" type="image/png" href="assets/figs/logo.png" />
-  <link rel="stylesheet" href="styles.css?v=20261219g" />
+  <link rel="stylesheet" href="styles.css?v=20261220a" />
 </head>
 <body id="top">
   <div id="scroll-progress" class="progress" aria-hidden="true"></div>
@@ -58,8 +58,6 @@
           <span><sup>✉</sup>Corresponding authors</span>
         </div>
 
-        <p class="hero-tagline">What one inhabitant changes, every other camera inherits—grounded in a persistent canonical 3D world state.</p>
-
         <div class="hero-actions">
           <a class="btn btn-primary" href="#" data-placeholder-link="Paper">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
@@ -84,7 +82,6 @@
     <!-- Overview & Teaser -->
     <section id="overview" class="section section-alt">
       <div class="wrap">
-        <span class="eyebrow">Overview</span>
         <h2>A frame is not a change in the world.</h2>
         <p class="section-lead">
           Current interactive world models rely primarily on video generation, where visual impacts look plausible while the underlying physical state remains unchanged. When multiple characters share a scene, that disconnect breaks immediately. <strong>MI-World</strong> couples multi-character simulation with an evolving 3D voxel map and structured entity records—so every placed block, removed cavity, health change, and off-screen NPC edit persists across all cameras.
@@ -99,17 +96,14 @@
 
         <div class="pillars">
           <div class="pillar">
-            <span class="pillar-num">01 · PERSISTENT GEOMETRY</span>
             <h3>Removed blocks stay gone.</h3>
             <p>A known-coordinate mask <em>K<sub>t</sub></em> marks excavated air as permanently known, preventing erased structures from reappearing when cameras turn away.</p>
           </div>
           <div class="pillar">
-            <span class="pillar-num">02 · SHARED ENTITY STATE</span>
             <h3>Every interaction lands.</h3>
             <p>Character poses, inventory items, and health updates commit deterministically under persistent identities so multi-view observations never contradict each other.</p>
           </div>
           <div class="pillar">
-            <span class="pillar-num">03 · AUTONOMOUS INHABITANTS</span>
             <h3>Off-screen work persists.</h3>
             <p>Text-guided NPCs execute closed-loop actions from their own rendered visual features, leaving durable structures waiting when human players arrive later.</p>
           </div>
@@ -120,7 +114,6 @@
     <!-- Section 1: Dual-Camera Frontier Expansion (6 High-Relief Sculpted 3D Clips) -->
     <section id="evolve" class="section">
       <div class="wrap">
-        <span class="eyebrow">Live Frontier Expansion · Dual Synchronized Cameras</span>
         <h2>The 3D world grows as both explorers move.</h2>
         <p class="section-lead">
           In pure end-to-end closed loop with zero ground-truth voxels, whenever either explorer's sliding horizon enters unknown space (<em>K<sub>t</sub> = 0</em>), our unified 3D latent-flow Global World Writer synthesizes new frontier terrain—glacial ice spires, desert sandstone monuments, coastal mountain peaks, red terracotta badlands, woodland-to-desert coasts, and snowy conifer glaciers—while strictly freezing established coordinates (<em>K<sub>t</sub> = 1</em>, zero overwrites). Both first-person streams and tracked 3D camera frustums update in real time.
@@ -194,7 +187,6 @@
     <!-- Section 2: Unified Single-Active Tabbed Gallery (40 Curated Multi-Inhabitant Clips = 46 Section Demos) -->
     <section id="demos" class="section section-alt">
       <div class="wrap">
-        <span class="eyebrow">Qualitative Gallery · 100% Pure End-to-End Closed-Loop</span>
         <h2>Multi-inhabitant consistency, architecture &amp; shared worlds.</h2>
         <p class="section-lead">
           Every demonstration runs without ground-truth future states or ground-truth 3D voxels—spanning long-horizon consistency, mutual orbit &amp; return revisit tests alongside 2-player, 3-player, and 4-player worlds covering autonomous NPCs, houses, watchtowers, bridges, persistent mining, and open-terrain exploration. Switch categories below to browse scenes; click any video for fullscreen view.
@@ -636,7 +628,6 @@
     <!-- Section 3: Ultra-Long Horizon Continuous Two-Player Closed-Loop Rollouts (8 Standalone 2P + 3D Clips) -->
     <section id="long-horizon" class="section">
       <div class="wrap">
-        <span class="eyebrow">Extended Horizon · Continuous Two-Player Closed-Loop Rollouts</span>
         <h2>Two inhabitants, one continuous living world.</h2>
         <p class="section-lead">
           Across continuous extended-horizon closed-loop rollouts, two players freely hike across varied biomes, construct and revisit shared structures over repeated out-of-cache look-away cycles, and complete multi-lap mutual orbits—maintaining persistent 3D geometry far beyond the rolling attention window without visual blur or drift.
@@ -730,7 +721,6 @@
     <!-- Section 4: Canonical State & Method -->
     <section id="method" class="section section-alt">
       <div class="wrap">
-        <span class="eyebrow">Method</span>
         <h2>Decoupled 3D evolution, state-conditioned rendering.</h2>
         <p class="section-lead">
           MI-World separates global spatial synthesis from local action-driven physical transitions, binding every camera and autonomous policy to a single canonical state.
@@ -759,17 +749,14 @@
 
           <div>
             <div class="module-item">
-              <span class="module-kicker">Writer I · Global Spatial Completion</span>
               <h3>Global World Writer</h3>
               <p>Unprojects initial RGB views into 3D surfaces and completes unobserved 48³ frontier tiles via 3D latent rectified flow strictly where <em>K<sub>t</sub> = 0</em>, preserving all established geometry.</p>
             </div>
             <div class="module-item">
-              <span class="module-kicker">Writer II · Local Physical Dynamics</span>
               <h3>Local World Writer</h3>
               <p>Consumes 13³ local neighborhoods and 8-step joint player + NPC controls to predict synchronized poses, block edits, and combat hits—committing changes deterministically even off-screen.</p>
             </div>
             <div class="module-item">
-              <span class="module-kicker">Generator · Views &amp; Autonomous Policy</span>
               <h3>World Generator</h3>
               <p>Projects the updated canonical 3D state into each camera for causal flow-matching video generation, while a one-way NPC branch reads own-view visual features and text goals to close the perception-action loop.</p>
             </div>
@@ -788,17 +775,15 @@
     <!-- Section 5: BibTeX -->
     <section id="citation" class="section">
       <div class="wrap">
-        <div class="wrap-narrow" style="margin: 0 auto; width: 100%;">
-          <h3 style="margin-bottom: 0.85rem;">BibTeX</h3>
-          <div class="bib-box">
-            <button id="copy-bib-btn" class="copy-bib-btn" type="button">Copy BibTeX</button>
+        <h3 style="margin-bottom: 0.85rem;">BibTeX</h3>
+        <div class="bib-box">
+          <button id="copy-bib-btn" class="copy-bib-btn" type="button">Copy BibTeX</button>
 <pre id="bibtex-code">@article{cong2026miworld,
   title   = {MI-World: Multi-Inhabitant World Models with 3D Evolution},
   author  = {Cong, Kaixi and Zhang, Ruicheng and Xu, Zunnan and Zhong, Zhizhou and Wang, Xinyu and Deng, Jiankang and Zhou, Jun and Zhou, Shangchen},
   journal = {arXiv preprint},
   year    = {2026}
 }</pre>
-          </div>
         </div>
       </div>
     </section>
