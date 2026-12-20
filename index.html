@@ -94,16 +94,16 @@
 
         <div class="pillars">
           <div class="pillar">
-            <h3>Removed blocks stay gone.</h3>
-            <p>Stored air stays marked known, so erased geometry never reappears.</p>
+            <h3>Persistent voxel edits.</h3>
+            <p>Excavated air stays marked known in <em>K<sub>t</sub></em>, protecting prior edits during terrain expansion.</p>
           </div>
           <div class="pillar">
-            <h3>Every interaction lands.</h3>
-            <p>Poses, items, and health commit deterministically across every viewpoint.</p>
+            <h3>Shared entity state.</h3>
+            <p>Predicted poses, items, and health commit to a shared record referenced by all viewpoints.</p>
           </div>
           <div class="pillar">
-            <h3>Off-screen work persists.</h3>
-            <p>Autonomous NPCs edit the shared world even outside player cameras.</p>
+            <h3>Off-screen NPC updates.</h3>
+            <p>Autonomous NPCs share the same transition model, updating the map even outside player cameras.</p>
           </div>
         </div>
       </div>
@@ -112,9 +112,9 @@
     <!-- Section 1: Dual-Camera Frontier Expansion (6 High-Relief Sculpted 3D Clips) -->
     <section id="evolve" class="section">
       <div class="wrap">
-        <h2>The 3D world grows live.</h2>
+        <h2>Frontier terrain expands on demand.</h2>
         <p class="section-lead">
-          Unseen 48³ tiles synthesize as explorers move, while established coordinates stay strictly locked.
+          Unseen 48³ tiles synthesize as explorers move, while previously committed coordinates remain hard-locked.
         </p>
 
         <div class="video-grid">
@@ -187,7 +187,7 @@
       <div class="wrap">
         <h2>Shared worlds across 2–4 inhabitants.</h2>
         <p class="section-lead">
-          Pure end-to-end closed-loop rollouts with zero ground-truth voxels or future states. Click any clip to expand.
+          Closed-loop multi-view rollouts driven by predicted 3D state (no ground-truth future states or voxels). Click any clip to expand.
         </p>
 
         <div class="tab-strip" role="tablist" aria-label="Demo categories">
@@ -622,9 +622,9 @@
     <!-- Section 3: Ultra-Long Horizon Continuous Two-Player Closed-Loop Rollouts (6 Standalone 2P + 3D Clips) -->
     <section id="long-horizon" class="section">
       <div class="wrap">
-        <h2>Continuous worlds beyond attention.</h2>
+        <h2>Rollouts beyond visual cache.</h2>
         <p class="section-lead">
-          Two inhabitants hike, build, and revisit across 769–1,537 frames without geometry drift.
+          Two inhabitants explore, build, and revisit across 769–1,537 frames backed by the persistent 3D state.
         </p>
 
         <div class="video-grid">
@@ -767,7 +767,7 @@
   <footer>
     <div class="footer-inner">
       <span class="footer-brand">MI-World</span>
-      <span>Preprint · All 52 demos rendered in pure end-to-end closed loop.</span>
+      <span>Preprint · 52 closed-loop rollouts conditioned on predicted 3D state.</span>
     </div>
   </footer>
 
