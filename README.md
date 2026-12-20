@@ -5,7 +5,7 @@
 <h1 align="center">MI-World: Multi-Inhabitant World Models with 3D Evolution</h1>
 
 <p align="center">
-  <strong>Paper</strong> (<a href="https://xixibuxixi23.github.io/MI-World/assets/MI-World.pdf">Preprint PDF</a>) &nbsp;|&nbsp;
+  <strong>Paper</strong> (Preprint, coming soon) &nbsp;|&nbsp;
   <strong>Project Page</strong> (<a href="https://xixibuxixi23.github.io/MI-World/">Demo Gallery</a>) &nbsp;|&nbsp;
   <strong>Weights</strong> (<a href="https://huggingface.co/xixibuxixi/MI-World">Hugging Face</a> — 8 assets, 11.42 GiB, manifest in <a href="weights.json"><code>weights.json</code></a>)
 </p>
