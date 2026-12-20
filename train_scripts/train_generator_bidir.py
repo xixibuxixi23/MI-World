@@ -3,8 +3,8 @@
 
 Supports training from scratch (default when ``--parent-ckpt`` is omitted) or
 warm-starting from an existing renderer checkpoint, using
-SuperflatSafeBlockVocabulary ({260->217, 381->217}) and dual validation on
-normal and superflat scenes.
+SuperflatSafeBlockVocabulary ({260->217, 381->217}) across the five canonical
+MI-World training categories.
 """
 from __future__ import annotations
 
@@ -252,7 +252,6 @@ def main():
     )
     train_set.cat_weights = [float(eff_cat_weights[c]) for c in train_set.categories]
     val_norm = MiWorldV3MixedDataset(args.manifest, vocab_path, pixel_frames=189, length=80, rank=rank, world=world, mode="val_normal", use_sf_oov_remap=True)
-    val_sf = MiWorldV3MixedDataset(args.manifest, vocab_path, pixel_frames=189, length=28, rank=rank, world=world, mode="val_sf", use_sf_oov_remap=True)
 
     loader_kw = dict(batch_size=args.batch_per_gpu, num_workers=args.workers, collate_fn=collate_v3)
     if args.workers > 0:
@@ -270,14 +269,13 @@ def main():
             print(line, flush=True)
             log.write(line + "\n")
 
-    def save_ckpt(name, step, best_comb, best_norm, best_sf, save_opt=True):
+    def save_ckpt(name, step, best_norm, save_opt=True):
         if rank == 0:
             payload = {
                 "config": config,
                 "step": step,
-                "best": best_comb,
+                "best": best_norm,
                 "best_normal": best_norm,
-                "best_sf": best_sf,
                 "model": full_state_cpu(model),
             }
             if save_opt:
@@ -290,11 +288,9 @@ def main():
 
     # Step-0 baseline validation
     vn0 = validate_set(unwrap(model), codec, val_norm, device, rank, world, args.val_seed, ["core", "auxiliary", "freeplay", "movement", "combat"])
-    vs0 = validate_set(unwrap(model), codec, val_sf, device, rank, world, args.val_seed + 500, ["superflat_build", "superflat_ctrl", "normal_turn"])
-    comb0 = 0.5 * vn0["m3_flow"] + 0.5 * vs0["m3_flow"]
-    emit("validation", 0, combined_flow=comb0, normal=vn0, sf=vs0)
-    best_comb, best_norm, best_sf = comb0, vn0["m3_flow"], vs0["m3_flow"]
-    save_ckpt("step0_baseline.pt", 0, best_comb, best_norm, best_sf, save_opt=False)
+    emit("validation", 0, normal=vn0)
+    best_norm = vn0["m3_flow"]
+    save_ckpt("step0_baseline.pt", 0, best_norm, save_opt=False)
 
     for step in range(1, args.steps + 1):
         t0 = time.monotonic()
@@ -330,26 +326,18 @@ def main():
 
         if step % args.eval_every == 0 or step == args.steps:
             vn = validate_set(unwrap(model), codec, val_norm, device, rank, world, args.val_seed, ["core", "auxiliary", "freeplay", "movement", "combat"])
-            vs = validate_set(unwrap(model), codec, val_sf, device, rank, world, args.val_seed + 500, ["superflat_build", "superflat_ctrl", "normal_turn"])
-            comb = 0.5 * vn["m3_flow"] + 0.5 * vs["m3_flow"]
-            emit("validation", step, combined_flow=comb, normal=vn, sf=vs)
-            if comb < best_comb:
-                best_comb = comb
-                save_ckpt("best.pt", step, best_comb, best_norm, best_sf, save_opt=False)
-            if vs["m3_flow"] < best_sf:
-                best_sf = vs["m3_flow"]
-                save_ckpt("best_sf.pt", step, best_comb, best_norm, best_sf, save_opt=False)
+            emit("validation", step, normal=vn)
             if vn["m3_flow"] < best_norm:
                 best_norm = vn["m3_flow"]
-                save_ckpt("best_normal.pt", step, best_comb, best_norm, best_sf, save_opt=False)
+                save_ckpt("best.pt", step, best_norm, save_opt=False)
 
         if step % args.save_every == 0 or step == args.steps:
-            save_ckpt("checkpoint.pt", step, best_comb, best_norm, best_sf, save_opt=True)
+            save_ckpt("checkpoint.pt", step, best_norm, save_opt=True)
             if step % (args.save_every * 2) == 0 or step == args.steps:
-                save_ckpt(f"step_{step:06d}.pt", step, best_comb, best_norm, best_sf, save_opt=False)
+                save_ckpt(f"step_{step:06d}.pt", step, best_norm, save_opt=False)
 
     if rank == 0:
-        write_json(out / "TRAINING_DONE.json", {"status": "done", "steps": args.steps, "best_comb": best_comb, "best_normal": best_norm, "best_sf": best_sf})
+        write_json(out / "TRAINING_DONE.json", {"status": "done", "steps": args.steps, "best_normal": best_norm})
         log.close()
     if world > 1:
         dist.destroy_process_group()

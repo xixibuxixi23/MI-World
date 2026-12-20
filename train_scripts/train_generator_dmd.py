@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Upgraded Stage-2 Streaming Self-Forcing DMD v4.1 (Superflat+Normal, Grad-Accum, Late-Block Weight, Live FVD).
+"""Streaming Self-Forcing DMD Distillation for World Generator (KV24 FIFO, Grad-Accum, Late-Block Weight, Live FVD).
 
-Key upgrades over dmd_v4:
-  1. SuperflatSafeBlockVocabulary ({260->217, 381->217}) + mixed miworld_v1_50k + superflat_train_2500 pool.
+Key features:
+  1. SuperflatSafeBlockVocabulary ({260->217, 381->217}) over the five canonical MI-World categories.
   2. Multi-microbatch gradient accumulation (`--student-grad-accum 4`, `--fake-grad-accum 2`)
-     increasing effective student batch size from 8 -> 24..32 for low-variance DMD updates.
+     for low-variance DMD updates.
   3. Late-block DMD upweighting (`--late-block-weight 1.4` for blocks past KV24 eviction, block >= 25)
-     directly suppressing late-horizon (f160..175) drift.
-  4. Dual validation on BOTH frozen val_20 (normal terrain) and val_sf_14 (2 eps x 7 Solaris branches)
-     reporting L1, PSNR, Pre/Post-Evict PSNR, tail20 PSNR, sky_bias, and live 16f I3D FVD!
+     directly suppressing late-horizon drift.
+  4. Validation on held-out validation clips reporting L1, PSNR, Pre/Post-Evict PSNR, sky_bias, and 16f I3D FVD.
 """
 from __future__ import annotations
 
@@ -489,9 +488,7 @@ def main():
     )
     train_set.cat_weights = [float(eff_cat_weights[c]) for c in train_set.categories]
     val_norm = MiWorldV3MixedDataset(args.manifest, vocab_path, pixel_frames=185, length=80, rank=rank, world=world, mode="val_normal", use_sf_oov_remap=True)
-    val_sf = MiWorldV3MixedDataset(args.manifest, vocab_path, pixel_frames=185, length=28, rank=rank, world=world, mode="val_sf", use_sf_oov_remap=True)
-    val_norm_ids = list(range(20))
-    val_sf_ids = list(range(min(28, len(val_sf))))
+    val_norm_ids = list(range(min(20, len(val_norm))))
 
     loader_kw = dict(batch_size=1, num_workers=args.workers, collate_fn=collate_v3)
     if args.workers > 0:
@@ -501,8 +498,7 @@ def main():
     log = (out / "metrics.jsonl").open("a", buffering=1) if rank == 0 else None
 
     iteration, generator_step = 0, 0
-    best_comb_l1 = float("inf")
-    best_sf_fvd = float("inf")
+    best_val_l1 = float("inf")
     best_ema_l1 = float("inf")
 
     def emit(kind, **vals):
@@ -520,8 +516,7 @@ def main():
                 "iteration": iteration,
                 "generator_step": generator_step,
                 "weights_source": weights_source,
-                "best_comb_l1": best_comb_l1,
-                "best_sf_fvd": best_sf_fvd,
+                "best_val_l1": best_val_l1,
                 "student": weights_cpu if weights_cpu is not None else cpu_state(student),
             }
             if save_opt:
@@ -535,22 +530,18 @@ def main():
         if world > 1:
             dist.barrier()
 
-    def run_dual_val(tag: str):
+    def run_val(tag: str):
         vn = validate_rollout(student, codec, i3d, val_norm, val_norm_ids, device, rank, world, 20261201, sampler=args.sampler, time_shift=args.time_shift, prefix_t=args.prefix_t)
-        vs = validate_rollout(student, codec, i3d, val_sf, val_sf_ids, device, rank, world, 20261213, sampler=args.sampler, time_shift=args.time_shift, prefix_t=args.prefix_t)
-        comb_l1 = 0.5 * vn["l1"] + 0.5 * vs["l1"]
+        val_l1 = float(vn["l1"])
         if world > 1:
-            sync_vals = [comb_l1, vs.get("fvd_16")]
+            sync_vals = [val_l1]
             dist.broadcast_object_list(sync_vals, src=0)
-            comb_l1 = float(sync_vals[0])
-            vs["fvd_16"] = sync_vals[1]
-        emit(f"validation_{tag}", comb_l1=round(comb_l1, 5), normal=vn, sf=vs)
-        return comb_l1, vn, vs
+            val_l1 = float(sync_vals[0])
+        emit(f"validation_{tag}", val_l1=round(val_l1, 5), normal=vn)
+        return val_l1, vn
 
-    comb0, vn0, vs0 = run_dual_val("raw")
-    best_comb_l1 = comb0
-    if vs0.get("fvd_16") is not None:
-        best_sf_fvd = float(vs0["fvd_16"])
+    val0, _ = run_val("raw")
+    best_val_l1 = val0
 
     exit_rng = random.Random(args.seed + 777)
 
@@ -651,29 +642,23 @@ def main():
             emit("train_student", dmd_loss=round(dmd_acc, 5), flow_reg=round(reg_acc, 5), stud_gn=round(sgn, 4), max_rep=max_rep, dt=round(time.monotonic() - t0, 2))
 
             if args.eval_every and (generator_step % args.eval_every == 0 or generator_step == args.generator_steps):
-                comb_r, vn_r, vs_r = run_dual_val("raw")
-                if comb_r < best_comb_l1:
-                    best_comb_l1 = comb_r
+                val_r, _ = run_val("raw")
+                if val_r < best_val_l1:
+                    best_val_l1 = val_r
                     save("best.pt", weights_source="raw", save_opt=False)
-                if vs_r.get("fvd_16") is not None and float(vs_r["fvd_16"]) < best_sf_fvd:
-                    best_sf_fvd = float(vs_r["fvd_16"])
-                    save("best_sf_fvd.pt", weights_source="raw", save_opt=False)
 
                 if generator_step >= args.ema_start_step:
                     raw_b = cpu_state(student)
                     load_cpu_state_inplace(student, student_ema_cpu)
-                    comb_e, vn_e, vs_e = run_dual_val("ema")
+                    val_e, _ = run_val("ema")
                     load_cpu_state_inplace(student, raw_b)
                     del raw_b
-                    if comb_e < best_ema_l1:
-                        best_ema_l1 = comb_e
+                    if val_e < best_ema_l1:
+                        best_ema_l1 = val_e
                         save("best_ema.pt", weights_cpu=student_ema_cpu, weights_source="ema", save_opt=False)
-                    if comb_e < best_comb_l1:
-                        best_comb_l1 = comb_e
+                    if val_e < best_val_l1:
+                        best_val_l1 = val_e
                         save("best.pt", weights_cpu=student_ema_cpu, weights_source="ema", save_opt=False)
-                    if vs_e.get("fvd_16") is not None and float(vs_e["fvd_16"]) < best_sf_fvd:
-                        best_sf_fvd = float(vs_e["fvd_16"])
-                        save("best_sf_fvd.pt", weights_cpu=student_ema_cpu, weights_source="ema", save_opt=False)
 
             if generator_step == 1 or generator_step % args.save_every == 0 or generator_step == args.generator_steps:
                 save("checkpoint.pt", weights_source="raw", save_opt=True)
@@ -683,7 +668,7 @@ def main():
     if rank == 0:
         write_json(out / "TRAINING_DONE.json", {
             "status": "done", "generator_step": generator_step,
-            "best_comb_l1": best_comb_l1, "best_sf_fvd": best_sf_fvd, "best_ema_l1": best_ema_l1,
+            "best_val_l1": best_val_l1, "best_ema_l1": best_ema_l1,
         })
         log.close()
     if world > 1:
