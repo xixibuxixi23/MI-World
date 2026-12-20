@@ -46,15 +46,25 @@
   function armVideo(v) {
     if (!v) return;
     if (!v.getAttribute("src") && v.dataset.src) {
-      v.setAttribute("src", v.dataset.src);
+      v.preload = "metadata";
+      const base = v.dataset.src;
+      v.setAttribute("src", base.includes("#") ? base : `${base}#t=0.05`);
       v.load();
     }
+  }
+
+  function primeActiveVideos() {
+    document.querySelectorAll(".cinema-frame video").forEach((v) => {
+      if (!v.closest(".tab-panel:not(.active)")) {
+        armVideo(v);
+      }
+    });
   }
 
   function syncVisibleVideos() {
     document.querySelectorAll(".cinema-frame video").forEach((v) => {
       const hiddenPanel = v.closest(".tab-panel:not(.active)");
-      if (!lightboxOpen && !hiddenPanel && isInViewport(v)) {
+      if (!lightboxOpen && !hiddenPanel && isInViewport(v, 220)) {
         armVideo(v);
         if (!v.dataset.userPaused) {
           v.play().catch(() => {});
@@ -67,6 +77,21 @@
 
   let vidIO = null;
   if ("IntersectionObserver" in window) {
+    // Pre-decode first frames well ahead of viewport so cards never flash blank boxes
+    const preloadIO = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const v = entry.target;
+          if (entry.isIntersecting && !v.closest(".tab-panel:not(.active)")) {
+            armVideo(v);
+            preloadIO.unobserve(v);
+          }
+        });
+      },
+      { rootMargin: "900px 0px", threshold: 0.01 }
+    );
+    document.querySelectorAll(".cinema-frame video").forEach((v) => preloadIO.observe(v));
+
     vidIO = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -82,11 +107,11 @@
           }
         });
       },
-      { rootMargin: "140px 0px", threshold: 0.15 }
+      { rootMargin: "200px 0px", threshold: 0.1 }
     );
     document.querySelectorAll(".cinema-frame video").forEach((v) => vidIO.observe(v));
   } else {
-    document.querySelectorAll(".cinema-frame video").forEach((v) => armVideo(v));
+    primeActiveVideos();
   }
 
   // ---------- 3. Single-Active Category Tabs (Gallery) ----------
@@ -106,12 +131,12 @@
         panel.classList.toggle("active", on);
         panel.querySelectorAll("video").forEach((v) => {
           if (on) {
+            armVideo(v);
             if (vidIO) {
               vidIO.unobserve(v);
               vidIO.observe(v);
             }
-            if (!lightboxOpen && isInViewport(v)) {
-              armVideo(v);
+            if (!lightboxOpen && isInViewport(v, 220)) {
               if (!v.dataset.userPaused) {
                 v.play().catch(() => {});
               }

@@ -6,7 +6,7 @@
   <title>MI-World — Multi-Inhabitant World Models with 3D Evolution</title>
   <meta name="description" content="MI-World: An interactive multi-inhabitant world model coupling synchronized multi-character simulation with an evolving canonical 3D voxel state." />
   <link rel="icon" type="image/png" href="assets/figs/logo.png" />
-  <link rel="stylesheet" href="styles.css?v=20261220a" />
+  <link rel="stylesheet" href="styles.css?v=20261220b" />
 </head>
 <body id="top">
   <div id="scroll-progress" class="progress" aria-hidden="true"></div>
@@ -17,7 +17,7 @@
       <a class="nav-brand" href="#top">MI-World</a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#overview">Overview</a>
-        <a href="#evolve">Dual-Camera Evolve</a>
+        <a href="#evolve">Frontier</a>
         <a href="#demos">Gallery</a>
         <a href="#long-horizon">Long-Horizon</a>
         <a href="#method">Method</a>
@@ -83,29 +83,27 @@
     <section id="overview" class="section section-alt">
       <div class="wrap">
         <h2>A frame is not a change in the world.</h2>
-        <p class="section-lead">
-          Current interactive world models rely primarily on video generation, where visual impacts look plausible while the underlying physical state remains unchanged. When multiple characters share a scene, that disconnect breaks immediately. <strong>MI-World</strong> couples multi-character simulation with an evolving 3D voxel map and structured entity records—so every placed block, removed cavity, health change, and off-screen NPC edit persists across all cameras.
-        </p>
 
         <figure class="paper-figure">
           <img src="assets/figs/teaser.png?v=20261218g" alt="MI-World system overview: shared 3D world initialization, writing, and multi-view rendering" />
-          <figcaption>
-            <strong>System Overview:</strong> Human players and autonomous NPCs share one persistent canonical 3D voxel world and entity state. Global spatial completion expands unobserved coordinates without overwriting prior edits, local dynamics commit joint actions, and perspective video streams render directly from the updated state.
+          <figcaption class="fig-strip">
+            <span>Shared Canonical State</span>
+            <span>Initialize · Write · Render</span>
           </figcaption>
         </figure>
 
         <div class="pillars">
           <div class="pillar">
             <h3>Removed blocks stay gone.</h3>
-            <p>A known-coordinate mask <em>K<sub>t</sub></em> marks excavated air as permanently known, preventing erased structures from reappearing when cameras turn away.</p>
+            <p>Stored air stays marked known, so erased geometry never reappears.</p>
           </div>
           <div class="pillar">
             <h3>Every interaction lands.</h3>
-            <p>Character poses, inventory items, and health updates commit deterministically under persistent identities so multi-view observations never contradict each other.</p>
+            <p>Poses, items, and health commit deterministically across every viewpoint.</p>
           </div>
           <div class="pillar">
             <h3>Off-screen work persists.</h3>
-            <p>Text-guided NPCs execute closed-loop actions from their own rendered visual features, leaving durable structures waiting when human players arrive later.</p>
+            <p>Autonomous NPCs edit the shared world even outside player cameras.</p>
           </div>
         </div>
       </div>
@@ -114,9 +112,9 @@
     <!-- Section 1: Dual-Camera Frontier Expansion (6 High-Relief Sculpted 3D Clips) -->
     <section id="evolve" class="section">
       <div class="wrap">
-        <h2>The 3D world grows as both explorers move.</h2>
+        <h2>The 3D world grows live.</h2>
         <p class="section-lead">
-          In pure end-to-end closed loop with zero ground-truth voxels, whenever either explorer's sliding horizon enters unknown space (<em>K<sub>t</sub> = 0</em>), our unified 3D latent-flow Global World Writer synthesizes new frontier terrain—glacial ice spires, desert sandstone monuments, coastal mountain peaks, red terracotta badlands, woodland-to-desert coasts, and snowy conifer glaciers—while strictly freezing established coordinates (<em>K<sub>t</sub> = 1</em>, zero overwrites). Both first-person streams and tracked 3D camera frustums update in real time.
+          Unseen 48³ tiles synthesize as explorers move, while established coordinates stay strictly locked.
         </p>
 
         <div class="video-grid">
@@ -187,9 +185,9 @@
     <!-- Section 2: Unified Single-Active Tabbed Gallery (40 Curated Multi-Inhabitant Clips = 46 Section Demos) -->
     <section id="demos" class="section section-alt">
       <div class="wrap">
-        <h2>Multi-inhabitant consistency, architecture &amp; shared worlds.</h2>
+        <h2>Shared worlds across 2–4 inhabitants.</h2>
         <p class="section-lead">
-          Every demonstration runs without ground-truth future states or ground-truth 3D voxels—spanning long-horizon consistency, mutual orbit &amp; return revisit tests alongside 2-player, 3-player, and 4-player worlds covering autonomous NPCs, houses, watchtowers, bridges, persistent mining, and open-terrain exploration. Switch categories below to browse scenes; click any video for fullscreen view.
+          Pure end-to-end closed-loop rollouts with zero ground-truth voxels or future states. Click any clip to expand.
         </p>
 
         <div class="tab-strip" role="tablist" aria-label="Demo categories">
@@ -200,7 +198,6 @@
         </div>
 
       <div class="tab-panel active" data-panel="consist_2p">
-        <p class="panel-intro">Long-horizon 2-player consistency, mutual counter-orbit, out-of-view turn-away &amp; return revisit, and persistent edit tests—verifying that excavated trenches, constructed walls, terrain landmarks, and co-present character views remain geometrically locked when cameras leave and return.</p>
         <div class="video-grid">
         <article class="video-item">
           <div class="cinema-frame">
@@ -306,7 +303,6 @@
       </div>
 
       <div class="tab-panel" data-panel="build_2p">
-        <p class="panel-intro">Two synchronized viewpoints paired with a live sculpted 3D voxel diorama—spanning autonomous closed-loop NPCs, snowy stone-brick architecture, flower-hill bridges, mushroom-island co-mining, badlands quarrying, coastal timber harvesting, and woodland exploration.</p>
         <div class="video-grid">
         <article class="video-item">
           <div class="cinema-frame">
@@ -412,7 +408,6 @@
       </div>
 
       <div class="tab-panel" data-panel="roam_3p">
-        <p class="panel-intro">Three simultaneous first-person viewpoints paired with the live sculpted canonical 3D voxel world—covering houses, watchtowers, hillside bridges, savanna &amp; glacial co-mining, coastal exploration, and autonomous NPCs.</p>
         <div class="video-grid">
         <article class="video-item">
           <div class="cinema-frame">
@@ -518,7 +513,6 @@
       </div>
 
       <div class="tab-panel" data-panel="worlds_4p">
-        <p class="panel-intro">Four inhabitants sharing rich 3D worlds simultaneously—sandstone houses, brick bridges, stone-brick, giant-mushroom &amp; sunflower watchtowers, dual-builder timber &amp; glacial walls, open badlands expeditions, and dense forest orbits.</p>
         <div class="video-grid">
         <article class="video-item">
           <div class="cinema-frame">
@@ -628,9 +622,9 @@
     <!-- Section 3: Ultra-Long Horizon Continuous Two-Player Closed-Loop Rollouts (8 Standalone 2P + 3D Clips) -->
     <section id="long-horizon" class="section">
       <div class="wrap">
-        <h2>Two inhabitants, one continuous living world.</h2>
+        <h2>Continuous worlds beyond attention.</h2>
         <p class="section-lead">
-          Across continuous extended-horizon closed-loop rollouts, two players freely hike across varied biomes, construct and revisit shared structures over repeated out-of-cache look-away cycles, and complete multi-lap mutual orbits—maintaining persistent 3D geometry far beyond the rolling attention window without visual blur or drift.
+          Two inhabitants hike, build, and revisit across 769–1,665 frames without geometry drift.
         </p>
 
         <div class="video-grid">
@@ -721,9 +715,9 @@
     <!-- Section 4: Canonical State & Method -->
     <section id="method" class="section section-alt">
       <div class="wrap">
-        <h2>Decoupled 3D evolution, state-conditioned rendering.</h2>
+        <h2>One shared canonical state.</h2>
         <p class="section-lead">
-          MI-World separates global spatial synthesis from local action-driven physical transitions, binding every camera and autonomous policy to a single canonical state.
+          Players and NPCs share one map: exploration fills unknown ground without overwriting stored coordinates.
         </p>
 
         <div class="state-grid">
@@ -731,42 +725,43 @@
             <p class="equation">S<sub>t</sub> = (V<sub>t</sub>, K<sub>t</sub>, C<sub>t</sub>, L<sub>t</sub>)</p>
             <div class="symbol-row">
               <b>V<sub>t</sub></b>
-              <span>Sparse 3D voxel categories across the continuously expanding world volume.</span>
+              <span>Voxel category at each 3D coordinate.</span>
             </div>
             <div class="symbol-row">
               <b>K<sub>t</sub></b>
-              <span>Known-coordinate write mask. Stored air after excavation remains permanently known and protected from overwrites.</span>
+              <span>Known-coordinate mask. Excavated air stays known.</span>
             </div>
             <div class="symbol-row">
               <b>C<sub>t</sub></b>
-              <span>Persistent character state records—world pose, camera orientation, held item, and health under stable identities.</span>
+              <span>Pose, camera, held item, and health per identity.</span>
             </div>
             <div class="symbol-row">
               <b>L<sub>t</sub></b>
-              <span>Ordered interaction log recording committed block placements, excavations, and combat hits across all inhabitants.</span>
+              <span>Ordered log of committed block edits and hits.</span>
             </div>
           </div>
 
           <div>
             <div class="module-item">
               <h3>Global World Writer</h3>
-              <p>Unprojects initial RGB views into 3D surfaces and completes unobserved 48³ frontier tiles via 3D latent rectified flow strictly where <em>K<sub>t</sub> = 0</em>, preserving all established geometry.</p>
+              <p>Completes unknown 48³ tiles via 3D latent flow while locking established voxels.</p>
             </div>
             <div class="module-item">
               <h3>Local World Writer</h3>
-              <p>Consumes 13³ local neighborhoods and 8-step joint player + NPC controls to predict synchronized poses, block edits, and combat hits—committing changes deterministically even off-screen.</p>
+              <p>Predicts poses, block edits, and combat hits over 13³ neighborhoods from joint actions.</p>
             </div>
             <div class="module-item">
               <h3>World Generator</h3>
-              <p>Projects the updated canonical 3D state into each camera for causal flow-matching video generation, while a one-way NPC branch reads own-view visual features and text goals to close the perception-action loop.</p>
+              <p>Renders synchronized views from state and predicts closed-loop NPC actions.</p>
             </div>
           </div>
         </div>
 
         <figure class="paper-figure" style="margin-bottom: 0;">
           <img src="assets/figs/module.png" alt="Detailed architecture of Global World Writer, Local World Writer, and World Generator" />
-          <figcaption>
-            <strong>Module Architecture:</strong> Global World Writer (Stage 1 initial RGB unprojection + Stage 2 RGB-free 48³ latent-flow completion with hard-lock), Local World Writer (6-block joint-action Transformer with kinematic pose &amp; sparse event decoders), and World Generator (12-block causal flow-matching video branch + one-way frozen-backbone NPC policy branch).
+          <figcaption class="fig-strip">
+            <span>Module Architecture</span>
+            <span>Global Writer · Local Writer · World Generator</span>
           </figcaption>
         </figure>
       </div>
@@ -812,6 +807,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261219i"></script>
+  <script src="app.js?v=20261220b"></script>
 </body>
 </html>

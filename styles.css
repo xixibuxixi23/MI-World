@@ -14,7 +14,7 @@
   --paper: #faf9f6;
   --paper-alt: #f3f1ec;
   --surface: #ffffff;
-  --cinema: #0f172a;
+  --cinema: #e9e6df;
 
   --ink: #161614;
   --ink-2: #3b3a36;
@@ -31,9 +31,9 @@
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
   --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
 
-  --page: min(1140px, calc(100% - clamp(2rem, 7vw, 6rem)));
+  --page: min(1120px, calc(100% - clamp(2rem, 7vw, 6rem)));
   --narrow: min(780px, calc(100% - clamp(2rem, 7vw, 6rem)));
-  --radius: 10px;
+  --radius: 2px;
 }
 
 *,
@@ -117,8 +117,11 @@ body {
 }
 
 .nav-links a {
-  font-size: 0.86rem;
+  font-family: var(--wordmark);
+  font-size: 0.88rem;
   font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--muted);
   text-decoration: none;
   padding: 0.25rem 0;
@@ -147,7 +150,7 @@ body {
 }
 
 .section {
-  padding: 5.5rem 0;
+  padding: 4.5rem 0;
   border-top: 1px solid var(--line);
 }
 
@@ -175,39 +178,43 @@ h1, h2, h3, h4 {
 
 h2 {
   font-family: var(--wordmark);
-  font-size: clamp(1.95rem, 3.3vw, 2.65rem);
-  font-weight: 600;
+  font-size: clamp(2.15rem, 3.5vw, 3.05rem);
+  font-weight: 500;
   letter-spacing: 0.01em;
-  line-height: 1.16;
-  margin-bottom: 0.9rem;
+  line-height: 1.12;
+  margin-bottom: 0.75rem;
 }
 
 h3 {
   font-family: var(--wordmark);
-  font-size: 1.32rem;
-  font-weight: 600;
+  font-size: 1.38rem;
+  font-weight: 500;
   letter-spacing: 0.01em;
-  line-height: 1.28;
+  line-height: 1.25;
 }
 
 .section-lead {
-  font-size: 1.04rem;
-  line-height: 1.7;
-  color: var(--ink-2);
+  font-size: 1.1rem;
+  line-height: 1.62;
+  color: var(--muted);
   max-width: none;
-  margin: 0 0 2.5rem;
+  margin: 0 0 2.15rem;
 }
 
 /* ==========================================================================
    Warm-Alabaster Editorial Hero + Interactive Miniature 3D Diorama Shelf
    ========================================================================== */
 .hero {
-  padding: 3.5rem 0 3.25rem;
+  padding: 3.25rem 0 2.85rem;
   text-align: center;
 }
 
 #overview.section {
-  padding-top: 3.85rem;
+  padding-top: 3.1rem;
+}
+
+#overview h2 {
+  margin-bottom: 1.55rem;
 }
 
 .hero-badge {
@@ -216,25 +223,25 @@ h3 {
   gap: 0.5rem;
   font-family: var(--wordmark);
   font-size: 0.84rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid rgba(15, 118, 110, 0.22);
-  padding: 0.28rem 0.9rem;
-  border-radius: 999px;
-  margin-bottom: 1.15rem;
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  padding: 0.22rem 0.8rem;
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
 }
 
 .hero-wordmark {
   font-family: var(--wordmark);
-  font-size: clamp(2.85rem, 6.2vw, 4.6rem);
+  font-size: clamp(3.35rem, 6.8vw, 5.15rem);
   font-weight: 500;
   letter-spacing: 0.01em;
-  line-height: 1.02;
+  line-height: 1;
   color: var(--ink);
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.55rem;
 }
 
 .hero-subtitle {
@@ -243,7 +250,7 @@ h3 {
   font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--ink-2);
-  margin: 0 auto 1.15rem;
+  margin: 0 auto 1.1rem;
   max-width: none;
 }
 
@@ -327,10 +334,12 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 0.48rem;
-  padding: 0.62rem 1.25rem;
-  border-radius: 999px;
-  font-size: 0.88rem;
+  padding: 0.56rem 1.25rem;
+  border-radius: var(--radius);
+  font-family: var(--wordmark);
+  font-size: 0.96rem;
   font-weight: 500;
+  letter-spacing: 0.02em;
   text-decoration: none;
   cursor: pointer;
   border: 1px solid var(--line-strong);
@@ -401,9 +410,7 @@ h3 {
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--cinema);
-  box-shadow:
-    0 20px 44px -18px rgba(15, 23, 42, 0.22),
-    0 0 0 1px rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(22, 22, 20, 0.14);
   cursor: pointer;
 }
 
@@ -416,17 +423,17 @@ h3 {
 
 .expand-chip {
   position: absolute;
-  right: 0.85rem;
-  bottom: 0.85rem;
-  padding: 0.34rem 0.68rem;
-  border-radius: 999px;
-  font-size: 0.74rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: var(--radius);
+  font-family: var(--wordmark);
+  font-size: 0.78rem;
   font-weight: 500;
+  letter-spacing: 0.03em;
   color: #f8fafc;
-  background: rgba(15, 23, 42, 0.76);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   opacity: 0;
   transition: opacity 0.18s ease;
   pointer-events: none;
@@ -573,10 +580,11 @@ h3 {
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink-2);
-  border-radius: 999px;
-  font-size: 0.76rem;
+  border-radius: var(--radius);
+  font-family: var(--wordmark);
+  font-size: 0.82rem;
   font-weight: 500;
-  padding: 0.34rem 0.78rem;
+  padding: 0.3rem 0.72rem;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
@@ -592,25 +600,31 @@ h3 {
    ========================================================================== */
 .paper-figure {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  padding: 1.25rem;
-  margin-bottom: 2.25rem;
+  padding: 1rem 1rem 0.8rem;
+  margin: 0 0 2.15rem;
 }
 
 .paper-figure img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
-.paper-figure figcaption {
-  margin-top: 0.9rem;
-  padding-top: 0.8rem;
+.paper-figure figcaption.fig-strip {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
   border-top: 1px solid var(--line);
-  font-size: 0.89rem;
-  line-height: 1.58;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -663,9 +677,7 @@ h3 {
 }
 
 .video-item .cinema-frame {
-  box-shadow:
-    0 12px 28px -14px rgba(15, 23, 42, 0.20),
-    0 0 0 1px rgba(15, 23, 42, 0.07);
+  box-shadow: none;
 }
 
 .video-meta {
@@ -673,15 +685,15 @@ h3 {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: 0.72rem;
-  padding: 0 0.1rem;
+  margin-top: 0.62rem;
+  padding: 0 0.05rem;
 }
 
 .video-title {
   margin: 0;
   font-family: var(--sans);
-  font-size: 0.95rem;
-  font-weight: 560;
+  font-size: 0.93rem;
+  font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--ink);
   line-height: 1.3;
@@ -693,15 +705,16 @@ h3 {
 .video-spec {
   display: inline-flex;
   align-items: center;
-  padding: 0.22rem 0.62rem;
-  border-radius: 999px;
-  font-family: var(--sans);
-  font-size: 0.73rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 0.68rem;
   font-weight: 500;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--muted);
-  background: rgba(22, 22, 20, 0.05);
-  border: 1px solid rgba(22, 22, 20, 0.07);
+  background: rgba(22, 22, 20, 0.045);
+  border: 1px solid var(--line);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -717,9 +730,9 @@ h3 {
 .tab-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.35rem;
+  gap: 0.25rem 1.65rem;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 2.25rem;
+  margin-bottom: 1.75rem;
 }
 
 .cat-tab {
@@ -1105,10 +1118,11 @@ table.booktabs td.col-left {
   border: 1px solid var(--line-strong);
   background: var(--paper);
   color: var(--ink);
-  border-radius: 999px;
-  font-size: 0.74rem;
+  border-radius: var(--radius);
+  font-family: var(--wordmark);
+  font-size: 0.82rem;
   font-weight: 500;
-  padding: 0.34rem 0.82rem;
+  padding: 0.3rem 0.78rem;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
 }
@@ -1162,10 +1176,10 @@ footer {
 
 .lightbox-inner {
   width: min(1320px, 100%);
-  background: var(--cinema);
+  background: #0f172a;
   border-radius: var(--radius);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 32px 72px rgba(0, 0, 0, 0.55);
 }
 
