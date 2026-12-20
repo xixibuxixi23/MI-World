@@ -1,0 +1,33 @@
+{
+  "global_writer": {
+    "stage2_steps": 24,
+    "stage2_cfg": 1.5,
+    "stage2_shift": 2.0,
+    "stage2_temperature": 1.0,
+    "step_inside": 0.3,
+    "carve_margin": 0.55
+  },
+  "local_writer": {
+    "history": 4,
+    "horizon": 8,
+    "local_side": 13,
+    "use_rgb": false
+  },
+  "world_generator": {
+    "denoise_steps": 4,
+    "shift": 5,
+    "kv_window": 24,
+    "sink": 0
+  },
+  "npc_policy": {
+    "predict": 16,
+    "execute": 8,
+    "action_history": 64,
+    "video_history": 8,
+    "backbone_overrides": {
+      "block_frames": 1,
+      "context_frames": 33,
+      "persist_protocol": true
+    }
+  }
+}

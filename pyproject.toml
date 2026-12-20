@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mi-world"
+version = "1.0.0"
+description = "MI-World: Multi-inhabitant interactive world model with persistent 3D voxel state"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "einops>=0.8.0",
+    "huggingface-hub>=0.25.0",
+    "loguru>=0.7.0",
+    "numpy>=1.26.4,<3",
+    "opencv-python-headless>=4.10.0",
+    "pillow>=10.0.0",
+    "safetensors>=0.4.5",
+    "scipy>=1.13.0",
+    "timm>=1.0.0",
+    "torch>=2.5.0",
+    "torchvision>=0.20.0",
+]
+
+[project.optional-dependencies]
+env = [
+    "gymnasium==0.29.1",
+    "pygame>=2.6.1",
+    "PyYAML>=6.0.1",
+]
+text = [
+    "transformers>=4.46.0",
+    "sentencepiece>=0.2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["miworld*", "dataset_toolkits*", "train_scripts*"]
+
+[tool.setuptools.package-data]
+dataset_toolkits = [
+    "collector/assets/npc_views/*/*.png",
+    "data.md",
+]

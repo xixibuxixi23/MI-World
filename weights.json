@@ -1,0 +1,42 @@
+{
+  "vocab": {
+    "path": "checkpoints/assets/block_vocabulary.json",
+    "bytes": 2174,
+    "sha256": "81b90a934f65c13fe8b1d8aab9a2b4abcd212907a4c807199e862099a06d458c"
+  },
+  "global_observer": {
+    "path": "checkpoints/global_writer/observer.pt",
+    "bytes": 4858829284,
+    "sha256": "a1a43d109c9b13f2b22741b3cbe5c91df6f8039cf6037fdaf73015b042b71d47"
+  },
+  "global_vae3d": {
+    "path": "checkpoints/global_writer/vae3d.pt",
+    "bytes": 84577220,
+    "sha256": "7a439ae65eb65e66b169a0749ea43963a9e64384366ca26bb53c7111177ef8af"
+  },
+  "global_latent_flow": {
+    "path": "checkpoints/global_writer/latent_flow.pt",
+    "bytes": 587883440,
+    "sha256": "8da2c54b424e173c41904ec7a4e751c19353ae7eecaf6b543727fa5115d70cc1"
+  },
+  "local_writer": {
+    "path": "checkpoints/local_writer/local_writer.pt",
+    "bytes": 49603346,
+    "sha256": "5d6e63e1339d327a18dfdba438a7948d3aa54cde5b09f274f9f5cb1a9854f053"
+  },
+  "wan_vae": {
+    "path": "checkpoints/world_generator/wan_vae.pth",
+    "bytes": 507631803,
+    "sha256": "a24ffa14c8178f7299f9838c12c974bd410983eb21da8fe6053611cd7ebe52e3"
+  },
+  "world_generator": {
+    "path": "checkpoints/world_generator/world_generator.pt",
+    "bytes": 1851719807,
+    "sha256": "1c1fa0280ef4f56a2c49f80946bc3043e49f2b7e96b20a6a0944fef80538aa4c"
+  },
+  "npc_policy": {
+    "path": "checkpoints/world_generator/npc_policy.pt",
+    "bytes": 4322426103,
+    "sha256": "3474f22889b4fc74591c899b10059b54f1b0e352427a5f6b55f2bbdc889eb6c1"
+  }
+}
