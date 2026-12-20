@@ -51,27 +51,35 @@ class TransitionCommitter:
         order=sorted(range(a),key=lambda i:self.chars[resident_ids[i]].slot_order)
         snapshots=[]
         for k in range(timesteps):
-            hp_changes={name:0. for name in resident_ids};events=[]
+            alive_start={name:float(self.chars[name].hp)>0.0 for name in resident_ids}
+            current_hp={name:max(0.0,float(self.chars[name].hp)) for name in resident_ids}
+            events=[]
             for i in order:
                 target=int(address[k,i]);source=resident_ids[i]
-                if target==2197+a:continue
+                if target==2197+a or current_hp[source]<=0.0:continue
                 if target<2197:
                     xyz=tuple(int(v) for v in (anchors[i]-6+np.asarray(np.unravel_index(target,(13,13,13)))))
                     value=int(block_payload[k,i])
                     self.memory.commit_points(np.asarray([xyz]),np.asarray([value]),allow_overwrite=True)
                     event=WriteEvent(self.next_transition,len(events),source,'voxel',xyz,value)
                 else:
-                    victim=resident_ids[target-2197];delta=float(hp_payload[k,i]);hp_changes[victim]+=delta
-                    event=WriteEvent(self.next_transition,len(events),source,'character',victim,delta)
+                    victim=resident_ids[target-2197]
+                    if current_hp[victim]<=0.0:continue
+                    delta=float(hp_payload[k,i])
+                    new_hp=max(0.0,current_hp[victim]+delta)
+                    applied_delta=new_hp-current_hp[victim]
+                    current_hp[victim]=new_hp
+                    event=WriteEvent(self.next_transition,len(events),source,'character',victim,applied_delta)
                 self.ledger.append(event);events.append(event)
             for i,name in enumerate(resident_ids):
                 row=self.chars[name]
-                row.position_xyz=tuple(float(v) for v in pose[k,i,:3])
-                row.yaw,row.pitch=(float(v) for v in pose[k,i,3:])
-                row.hp+=hp_changes[name]
-                row.held_item=int(held_item[k,i])
-                row.camera_relative=tuple(float(v) for v in camera_relative[k,i])
-                row.camera_direction=tuple(float(v) for v in camera_direction[k,i])
+                row.hp=max(0.0,current_hp[name])
+                if alive_start[name]:
+                    row.position_xyz=tuple(float(v) for v in pose[k,i,:3])
+                    row.yaw,row.pitch=(float(v) for v in pose[k,i,3:])
+                    row.held_item=int(held_item[k,i])
+                    row.camera_relative=tuple(float(v) for v in camera_relative[k,i])
+                    row.camera_direction=tuple(float(v) for v in camera_direction[k,i])
             snapshots.append(deepcopy(self.chars))
             if after_step is not None:after_step(self.next_transition,self.memory,deepcopy(self.chars),tuple(events))
             self.next_transition+=1

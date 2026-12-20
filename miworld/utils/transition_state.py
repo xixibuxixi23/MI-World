@@ -1,4 +1,6 @@
 """Resident state and immutable event records for Local World Writer commits."""
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 import torch

@@ -123,6 +123,7 @@ def generate_scenario_plan(
         raise ValueError(f"unknown scenarios: {unknown}")
     requested_episode_types = tuple(episode_types or ())
     entries = []
+    used_seeds: set[int] = set()
     for split in ("train", "val_id", "test_id", "pilot"):
         rng = _split_rng(seed, split)
         for scenario_id in selected:
@@ -147,6 +148,9 @@ def generate_scenario_plan(
                 episode_spec = validate_episode_type(scenario_id, episode_type)
                 text_index = rng.randrange(len(task.text))
                 episode_seed = rng.randrange(1, 2**31)
+                while episode_seed in used_seeds:
+                    episode_seed = rng.randrange(1, 2**31)
+                used_seeds.add(episode_seed)
                 task = make_episode_task(episode_type, episode_seed, task)
                 text_index %= len(task.text)
                 native_mobs = native_mobs_for_episode(spec, episode_seed, episode_type)

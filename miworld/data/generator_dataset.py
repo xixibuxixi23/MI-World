@@ -233,43 +233,105 @@ def collate_v3(items: list[dict]) -> dict:
     }
 
 
+def _extract_seed_from_row(row: dict, roots: dict[str, Path]) -> int | None:
+    for key in ("episode_seed", "world_seed", "seed"):
+        val = row.get(key)
+        if val is not None:
+            return int(val)
+    try:
+        ep_dir = _resolve_ep_path(row, roots)
+        manifest_p = ep_dir / "manifest.json"
+        if manifest_p.is_file():
+            m = json.loads(manifest_p.read_text(encoding="utf-8"))
+            for key in ("episode_seed", "world_seed", "seed"):
+                val = m.get(key)
+                if val is not None:
+                    return int(val)
+    except Exception:
+        pass
+    return None
+
+
+def _collect_seeds_from_eval_root(eval_root: Path) -> set[int]:
+    seeds: set[int] = set()
+    for fn in ("plan.jsonl", "solaris_eval_v1_master.jsonl", "test_id.jsonl", "eval_v1.jsonl"):
+        p = eval_root / fn
+        if p.is_file():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                obj = json.loads(line)
+                for key in ("episode_seed", "world_seed", "seed"):
+                    if obj.get(key) is not None:
+                        seeds.add(int(obj[key]))
+                        break
+    if not seeds and eval_root.is_dir():
+        for manifest_p in eval_root.rglob("manifest.json"):
+            try:
+                m = json.loads(manifest_p.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            for key in ("episode_seed", "world_seed", "seed"):
+                if m.get(key) is not None:
+                    seeds.add(int(m[key]))
+                    break
+    return seeds
+
+
 def build_mixed_manifest(
     sf_root: Path,
     sol_eval_root: Path,
     out_path: Path,
     *,
     base_manifest: Path | None = None,
+    extra_eval_roots: tuple[Path, ...] = (),
 ) -> None:
     manifest_src = Path(base_manifest) if base_manifest is not None else BASE_MANIFEST_PATH
     if not manifest_src.is_file():
         raise FileNotFoundError(
             f"Base visual manifest not found: {manifest_src}. Pass --base-manifest /path/to/base_manifest.json."
         )
-    base_man = json.loads(manifest_src.read_text())
-    # Collect all forbidden seeds from solaris_eval_224 (fail closed if missing)
-    eval_seeds: set[int] = set()
-    for fn in ("plan.jsonl", "solaris_eval_v1_master.jsonl"):
-        p = sol_eval_root / fn
-        if p.is_file():
-            for l in p.read_text().splitlines():
-                if l.strip():
-                    obj = json.loads(l)
-                    if "episode_seed" in obj:
-                        eval_seeds.add(int(obj["episode_seed"]))
+    base_man = json.loads(manifest_src.read_text(encoding="utf-8"))
+    base_root_str = base_man.get("dataset_root") or (base_man.get("dataset_roots") or {}).get("v1_50k", "")
+    roots = {
+        "v1_50k": Path(base_root_str) if base_root_str else Path("."),
+        "sf_train_2500": Path(sf_root),
+    }
+
+    # Collect all forbidden seeds from solaris_eval_224 and optional extra eval roots (fail closed if missing)
+    eval_seeds = _collect_seeds_from_eval_root(Path(sol_eval_root))
     if not eval_seeds:
         raise FileNotFoundError(
             f"No evaluation seeds loaded from {sol_eval_root} "
-            "(expected non-empty plan.jsonl or solaris_eval_v1_master.jsonl with 'episode_seed'); "
+            "(expected non-empty plan.jsonl, solaris_eval_v1_master.jsonl, or episode manifests with 'episode_seed'); "
             "refusing to build mixed manifest without leakage verification."
         )
+    for extra_root in extra_eval_roots:
+        eval_seeds |= _collect_seeds_from_eval_root(Path(extra_root))
+    for held_key in ("test_id", "eval_v1"):
+        held_rows = base_man.get(held_key)
+        if isinstance(held_rows, list):
+            for r in held_rows:
+                s = _extract_seed_from_row(r, roots)
+                if s is not None:
+                    eval_seeds.add(s)
 
-    # Copy base 5 categories
+    # Copy base 5 categories and collect their seeds for leakage verification
     train_pools: dict[str, list[dict]] = {}
+    base_train_seeds: set[int] = set()
     for cat in ["core", "auxiliary", "freeplay", "movement", "combat"]:
         rows = []
         for r in base_man["train"][cat]:
             nr = dict(r)
             nr["dataset_key"] = "v1_50k"
+            seed = _extract_seed_from_row(nr, roots)
+            if seed is not None:
+                if seed in eval_seeds:
+                    raise RuntimeError(
+                        f"LEAKAGE DETECTED: base train seed {seed} (category={cat}, path={nr.get('path')}) "
+                        "overlaps evaluation seeds!"
+                    )
+                base_train_seeds.add(seed)
             rows.append(nr)
         train_pools[cat] = rows
 
@@ -282,14 +344,14 @@ def build_mixed_manifest(
     sf_seeds: set[int] = set()
     skipped = 0
     for cp in commits:
-        c = json.loads(cp.read_text())
+        c = json.loads(cp.read_text(encoding="utf-8"))
         ep_dir = Path(c["output_dir"])
         if not (ep_dir / "data.npz").is_file() or not (ep_dir / "rgb_agent0.mp4").is_file():
             skipped += 1
             continue
         seed = int(c["episode_seed"])
         if seed in eval_seeds:
-            raise RuntimeError(f"LEAKAGE DETECTED: seed {seed} in solaris_eval_224!")
+            raise RuntimeError(f"LEAKAGE DETECTED: seed {seed} in evaluation seeds!")
         sf_seeds.add(seed)
         branch = str(c["eval_branch"])
         if branch == "solaris_structure":
@@ -321,11 +383,28 @@ def build_mixed_manifest(
     val_sf_28.sort(key=lambda r: (r["eval_branch"], r["episode_index"]))
     val_80 = [{**r, "dataset_key": "v1_50k"} for r in base_man["val_80"]]
 
-    # Verify zero overlap between train and val_sf_28
-    val_seeds = {int(r["episode_seed"]) for r in val_sf_28}
+    # Verify zero overlap across ALL train, validation, and evaluation seed sets
+    val_sf_seeds = {int(r["episode_seed"]) for r in val_sf_28}
+    val_80_seeds = {s for r in val_80 if (s := _extract_seed_from_row(r, roots)) is not None}
+    all_val_seeds = val_sf_seeds | val_80_seeds
     tr_sf_seeds = {int(r["episode_seed"]) for c in ("superflat_build", "superflat_ctrl", "normal_turn") for r in train_pools[c]}
-    assert len(val_seeds & tr_sf_seeds) == 0, "Train/val_sf seed overlap!"
-    assert len(sf_seeds & eval_seeds) == 0, "Solaris eval seed overlap!"
+    all_train_seeds = base_train_seeds | tr_sf_seeds
+
+    train_eval_overlap = sorted(all_train_seeds & eval_seeds)
+    if train_eval_overlap:
+        raise RuntimeError(
+            f"LEAKAGE DETECTED: {len(train_eval_overlap)} train/eval seed overlap(s): {train_eval_overlap[:10]}"
+        )
+    train_val_overlap = sorted(all_train_seeds & all_val_seeds)
+    if train_val_overlap:
+        raise RuntimeError(
+            f"LEAKAGE DETECTED: {len(train_val_overlap)} train/val seed overlap(s): {train_val_overlap[:10]}"
+        )
+    val_eval_overlap = sorted(all_val_seeds & eval_seeds)
+    if val_eval_overlap:
+        raise RuntimeError(
+            f"LEAKAGE DETECTED: {len(val_eval_overlap)} val/eval seed overlap(s): {val_eval_overlap[:10]}"
+        )
 
     counts = {
         "train_total": sum(len(v) for v in train_pools.values()),
@@ -334,10 +413,12 @@ def build_mixed_manifest(
         "val_sf_28": len(val_sf_28),
         "sf_committed_total": len(commits),
         "sf_skipped": skipped,
+        "base_train_seed_count": len(base_train_seeds),
         "solaris_eval_seed_count": len(eval_seeds),
-        "solaris_eval_224_seed_overlap": 0,
+        "solaris_eval_224_seed_overlap": len(all_train_seeds & eval_seeds),
+        "train_val_seed_overlap": len(all_train_seeds & all_val_seeds),
     }
-    base_root = base_man.get("dataset_root") or (base_man.get("dataset_roots") or {}).get("v1_50k", "")
+    base_root = base_root_str
     manifest = {
         "schema": "miworld-v1-sf-mixed-manifest-v3",
         "dataset_roots": {
@@ -364,6 +445,14 @@ if __name__ == "__main__":
     p.add_argument("--base-manifest", type=Path, default=None, help="Path to base MI-World visual manifest JSON")
     p.add_argument("--sf-root", type=Path, required=True)
     p.add_argument("--sol-eval-root", type=Path, required=True)
+    p.add_argument("--extra-eval-root", type=Path, action="append", default=[],
+                   help="Additional held-out split/eval root(s) to include in seed-leakage checks")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
-    build_mixed_manifest(args.sf_root, args.sol_eval_root, args.out, base_manifest=args.base_manifest)
+    build_mixed_manifest(
+        args.sf_root,
+        args.sol_eval_root,
+        args.out,
+        base_manifest=args.base_manifest,
+        extra_eval_roots=tuple(args.extra_eval_root),
+    )

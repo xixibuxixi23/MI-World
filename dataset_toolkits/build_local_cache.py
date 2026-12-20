@@ -67,6 +67,30 @@ def best_contiguous_power2_run(samples, allowed_blocks=(16, 8, 4, 2), timesteps=
     return [], 0
 
 
+def _cache_filename(ep_idx: int, rel_path: str) -> str:
+    rel_norm = Path(rel_path).as_posix()
+    rel_tag = hashlib.sha256(rel_norm.encode("utf-8")).hexdigest()[:12]
+    return f"{int(ep_idx):06d}_{rel_tag}.pt"
+
+
+def _saved_cache_matches(saved: dict, episode: Path, rel_path: str) -> bool:
+    if not isinstance(saved, dict) or "samples" not in saved:
+        return False
+    if saved.get("transition_cache_revision") != 4:
+        return False
+    rel_norm = Path(rel_path).as_posix()
+    saved_rel = saved.get("source_episode_rel")
+    if saved_rel is not None and Path(str(saved_rel)).as_posix() != rel_norm:
+        return False
+    saved_src = saved.get("source_episode")
+    if not saved_src:
+        return False
+    try:
+        return Path(str(saved_src)).resolve() == episode.resolve()
+    except Exception:
+        return str(saved_src) == str(episode)
+
+
 def build_one(job):
     import torch
 
@@ -76,9 +100,11 @@ def build_one(job):
 
     split = job["split"]
     ep_idx = int(job["episode_index"])
-    ep_rel = job["rel_path"]
+    ep_rel = Path(job["rel_path"]).as_posix()
     episode = Path(job["data_root"]) / ep_rel
-    output = Path(job["cache_root"]) / split / f"{ep_idx:06d}.pt"
+    cache_dir = Path(job["cache_root"]) / split
+    output = cache_dir / _cache_filename(ep_idx, ep_rel)
+    legacy_output = cache_dir / f"{ep_idx:06d}.pt"
     base = {
         "split": split,
         "episode_index": ep_idx,
@@ -88,9 +114,19 @@ def build_one(job):
         "task_group": job["task_group"],
     }
     try:
-        if output.is_file():
-            saved = torch.load(output, map_location="cpu", weights_only=True)
-            samples = saved["samples"]
+        samples = None
+        used_cache = output
+        for candidate in (output, legacy_output):
+            if candidate.is_file():
+                try:
+                    saved = torch.load(candidate, map_location="cpu", weights_only=True)
+                except Exception:
+                    saved = None
+                if saved is not None and _saved_cache_matches(saved, episode, ep_rel):
+                    samples = saved["samples"]
+                    used_cache = candidate
+                    break
+        if samples is not None:
             blocks = len(samples)
         else:
             manifest_path = episode / "manifest.json"
@@ -133,7 +169,8 @@ def build_one(job):
                     "items": items,
                     "audit": dict(audit),
                     "purpose": "MIWORLD-v1.0 full multi-bucket M2 v5 cache",
-                    "source_episode": str(episode),
+                    "source_episode": str(episode.resolve()),
+                    "source_episode_rel": ep_rel,
                     "blocks": blocks,
                     "category": base["category"],
                     "task_group": base["task_group"],
@@ -141,6 +178,7 @@ def build_one(job):
                 tmp,
             )
             os.replace(tmp, output)
+            used_cache = output
 
         has_edit = any(bool(s["targets"]["block_valid"].any()) for s in samples)
         has_attack = False
@@ -159,7 +197,7 @@ def build_one(job):
 
         entry = {
             "episode": ep_rel,
-            "cache": str(output.resolve()),
+            "cache": str(used_cache.resolve()),
             "indices": list(range(blocks)),
             "start": int(samples[0]["metadata"]["start"]),
             "blocks": int(blocks),
@@ -249,6 +287,7 @@ def main():
                 })
     else:
         # Direct scan for directories produced by `dataset_toolkits.generate_raw_data collect-scenario-plan`
+        seen_ep_dirs = set()
         for sp in ("train", "val_id"):
             for base in (args.data_root / sp, args.data_root / "episodes" / sp):
                 if not base.is_dir():
@@ -256,12 +295,17 @@ def main():
                 for ep_dir in sorted(base.iterdir()):
                     if not ep_dir.is_dir() or ep_dir.name.startswith("_"):
                         continue
+                    resolved_ep = ep_dir.resolve()
+                    if resolved_ep in seen_ep_dirs:
+                        continue
                     manifest_p = ep_dir / "manifest.json"
                     if not manifest_p.is_file() or not (ep_dir / "data.npz").is_file():
                         continue
+                    seen_ep_dirs.add(resolved_ep)
                     manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
                     prefix = ep_dir.name.split("_", 1)[0]
-                    ep_idx = int(manifest.get("plan_episode_index", int(prefix) if prefix.isdigit() else len(jobs)))
+                    raw_plan_idx = manifest.get("plan_episode_index")
+                    ep_idx = int(raw_plan_idx) if raw_plan_idx is not None else (int(prefix) if prefix.isdigit() else len(jobs))
                     jobs.append({
                         "split": sp,
                         "episode_index": ep_idx,

@@ -99,6 +99,77 @@ def _extract_entity_mask(
     return ent
 
 
+def _scan_split_dir_episodes(
+    source_name: str,
+    sp_dir: Path,
+    *,
+    max_items: int = 0,
+    dedup_cf: bool = True,
+) -> list[dict]:
+    """Scan a collected split directory (e.g. from `collect-scenario-plan`) directly."""
+    records: list[dict] = []
+    seen_cf: set[str] = set()
+    if not sp_dir.is_dir():
+        return records
+    for ep_dir in sorted(sp_dir.iterdir()):
+        if not ep_dir.is_dir() or ep_dir.name.startswith("_"):
+            continue
+        manifest_p = ep_dir / "manifest.json"
+        if not manifest_p.is_file() or not (ep_dir / "data.npz").is_file():
+            continue
+        val_p = ep_dir / "validation.json"
+        if val_p.is_file():
+            try:
+                val_meta = json.loads(val_p.read_text(encoding="utf-8"))
+                if val_meta.get("usable") is False:
+                    continue
+            except Exception:
+                continue
+        try:
+            manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        na = int(manifest.get("num_agents") or len(manifest.get("agent_kinds") or {}))
+        if na < 2:
+            continue
+        if dedup_cf:
+            cf_key = str(
+                manifest.get("counterfactual_group_id")
+                or manifest.get("world_seed")
+                or manifest.get("episode_seed")
+                or ep_dir.name
+            )
+            if cf_key in seen_cf:
+                continue
+            seen_cf.add(cf_key)
+        videos = manifest.get("agent_video_files") or [f"rgb_agent{i}.mp4" for i in range(na)]
+        res = manifest.get("resolution")
+        if isinstance(res, (list, tuple)) and len(res) == 2:
+            height, width = int(res[0]), int(res[1])
+        else:
+            width = int(manifest.get("width", 640))
+            height = int(manifest.get("height", 360))
+        records.append({
+            "source": source_name,
+            "path": str(ep_dir),
+            "num_agents": na,
+            "video_files": list(videos),
+            "width": width,
+            "height": height,
+            "model_start": manifest.get("model_start_observation"),
+            "family": (
+                manifest.get("activity")
+                or manifest.get("episode_type")
+                or manifest.get("episode_family")
+                or manifest.get("simple_task_family")
+                or "unknown"
+            ),
+        })
+        if max_items and len(records) >= max_items:
+            break
+    return records
+
+
 def build_frozen_episode_index(
     roots: list[tuple[str, str]],
     output_path: str | Path,
@@ -106,7 +177,7 @@ def build_frozen_episode_index(
     max_per_root_split: int = 0,
     dedup_build_v2_cf: bool = True,
 ) -> dict:
-    """Build an immutable episode index in <3s using existing jsonl/plan metadata + listdir."""
+    """Build an immutable episode index supporting plan.jsonl, split-JSONL, and raw collected directories."""
     import os
 
     index: dict[str, list[dict]] = {sp: [] for sp in splits}
@@ -114,59 +185,134 @@ def build_frozen_episode_index(
     for source_name, root_str in roots:
         root = Path(root_str)
         counts[source_name] = {}
-        plan_path = root.parent / "plan.jsonl"
+        plan_path = root / "plan.jsonl" if (root / "plan.jsonl").is_file() else root.parent / "plan.jsonl"
 
         if plan_path.is_file():
-            # Fast path for miworld_build_v2: intersect plan.jsonl with os.listdir(episodes/<split>)
-            existing: dict[str, set[str]] = {}
+            # Fast path for plan.jsonl roots (both legacy 6-digit and collect-scenario-plan 8-digit dirs)
+            dir_by_exact: dict[str, dict[str, Path]] = {}
+            dir_by_prefix: dict[str, dict[int, Path]] = {}
+            split_dirs: dict[str, list[Path]] = {}
             for sp in splits:
-                sp_dir = root / sp
-                existing[sp] = set(os.listdir(sp_dir)) if sp_dir.is_dir() else set()
+                candidates = []
+                for cand in (root / sp, root / "episodes" / sp):
+                    if cand.is_dir() and cand.resolve() not in {p.resolve() for p in candidates}:
+                        candidates.append(cand)
+                split_dirs[sp] = candidates
+                exact_map: dict[str, Path] = {}
+                prefix_map: dict[int, Path] = {}
+                for sp_dir in candidates:
+                    for name in sorted(os.listdir(sp_dir)):
+                        ep_p = sp_dir / name
+                        if not ep_p.is_dir() or name.startswith("_"):
+                            continue
+                        exact_map[name] = ep_p
+                        head = name.split("_", 1)[0]
+                        if head.isdigit():
+                            prefix_map.setdefault(int(head), ep_p)
+                dir_by_exact[sp] = exact_map
+                dir_by_prefix[sp] = prefix_map
+
             seen_cf: dict[str, set[str]] = {sp: set() for sp in splits}
             added_cnt = {sp: 0 for sp in splits}
-            with plan_path.open() as f:
+            with plan_path.open(encoding="utf-8") as f:
                 for line in f:
                     if not line.strip():
                         continue
                     row = json.loads(line)
                     sp = row.get("split")
-                    if sp not in existing:
+                    if sp not in dir_by_exact:
                         continue
-                    ep_name = f"{int(row['episode_index']):06d}"
-                    if ep_name not in existing[sp]:
+                    ep_idx = int(row["episode_index"])
+                    ep_name_6 = f"{ep_idx:06d}"
+                    ep_dir = (
+                        dir_by_exact[sp].get(ep_name_6)
+                        or dir_by_prefix[sp].get(ep_idx)
+                        or dir_by_prefix[sp].get(ep_idx + 1)
+                    )
+                    if ep_dir is None or not (ep_dir / "data.npz").is_file():
                         continue
-                    na = int(row.get("num_agents", 0))
+                    manifest = {}
+                    manifest_p = ep_dir / "manifest.json"
+                    if manifest_p.is_file():
+                        try:
+                            manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+                        except Exception:
+                            manifest = {}
+                    # Verify plan_episode_index when present to avoid +1 off-by-one ambiguity
+                    if manifest.get("plan_episode_index") is not None and int(manifest["plan_episode_index"]) != ep_idx:
+                        # Try the alternate mapping if prefix matched the wrong episode
+                        alt = dir_by_prefix[sp].get(ep_idx + 1) if ep_dir == dir_by_prefix[sp].get(ep_idx) else None
+                        if alt is None or not (alt / "manifest.json").is_file():
+                            continue
+                        try:
+                            alt_m = json.loads((alt / "manifest.json").read_text(encoding="utf-8"))
+                        except Exception:
+                            continue
+                        if alt_m.get("plan_episode_index") is not None and int(alt_m["plan_episode_index"]) != ep_idx:
+                            continue
+                        ep_dir, manifest = alt, alt_m
+                    na = int(
+                        row.get("num_agents")
+                        or len(row.get("agent_kinds") or {})
+                        or manifest.get("num_agents")
+                        or len(manifest.get("agent_kinds") or {})
+                    )
                     if na < 2:
                         continue
                     if dedup_build_v2_cf:
-                        cf_key = str(row.get("counterfactual_group_id") or row.get("world_seed") or ep_name)
+                        cf_key = str(
+                            row.get("counterfactual_group_id")
+                            or row.get("world_seed")
+                            or row.get("episode_seed")
+                            or ep_dir.name
+                        )
                         if cf_key in seen_cf[sp]:
                             continue
                         seen_cf[sp].add(cf_key)
                     if max_per_root_split and added_cnt[sp] >= max_per_root_split:
                         continue
+                    videos = manifest.get("agent_video_files") or [f"rgb_agent{i}.mp4" for i in range(na)]
                     index[sp].append({
                         "source": source_name,
-                        "path": str(root / sp / ep_name),
+                        "path": str(ep_dir),
                         "num_agents": na,
-                        "video_files": [f"rgb_agent{i}.mp4" for i in range(na)],
-                        "width": 640,
-                        "height": 360,
-                        "model_start": None,
-                        "family": row.get("activity") or row.get("simple_task_family") or "unknown",
+                        "video_files": list(videos),
+                        "width": int(manifest.get("width", 640)),
+                        "height": int(manifest.get("height", 360)),
+                        "model_start": manifest.get("model_start_observation"),
+                        "family": (
+                            row.get("activity")
+                            or row.get("episode_type")
+                            or row.get("simple_task_family")
+                            or manifest.get("episode_family")
+                            or "unknown"
+                        ),
                     })
                     added_cnt[sp] += 1
+
+            # Fallback to direct directory scan for any split where plan.jsonl matched 0 episodes
             for sp in splits:
+                if added_cnt[sp] == 0 and split_dirs[sp]:
+                    scanned: list[dict] = []
+                    for sp_dir in split_dirs[sp]:
+                        remaining = max(0, max_per_root_split - len(scanned)) if max_per_root_split else 0
+                        scanned.extend(_scan_split_dir_episodes(
+                            source_name, sp_dir, max_items=remaining, dedup_cf=dedup_build_v2_cf,
+                        ))
+                        if max_per_root_split and len(scanned) >= max_per_root_split:
+                            break
+                    index[sp].extend(scanned)
+                    added_cnt[sp] = len(scanned)
                 counts[source_name][sp] = added_cnt[sp]
         else:
-            # Fast path for split-JSONL roots: read <split>.jsonl directly
+            # Split-JSONL fast path, with automatic directory scan fallback for collected scenario directories
             for sp in splits:
                 jsonl_path = root / f"{sp}.jsonl"
                 sp_dir = root / sp
                 if jsonl_path.is_file() and sp_dir.is_dir():
                     present = set(os.listdir(sp_dir))
                     added = 0
-                    with jsonl_path.open() as f:
+                    with jsonl_path.open(encoding="utf-8") as f:
                         for line in f:
                             if not line.strip():
                                 continue
@@ -174,7 +320,15 @@ def build_frozen_episode_index(
                             ep_id = row.get("episode_id")
                             if not ep_id or ep_id not in present:
                                 continue
-                            na = int(row.get("num_agents", 0))
+                            na = int(row.get("num_agents") or len(row.get("agent_kinds") or {}))
+                            if na < 2:
+                                m_p = sp_dir / ep_id / "manifest.json"
+                                if m_p.is_file():
+                                    try:
+                                        m = json.loads(m_p.read_text(encoding="utf-8"))
+                                        na = int(m.get("num_agents") or len(m.get("agent_kinds") or {}))
+                                    except Exception:
+                                        na = 0
                             if na < 2:
                                 continue
                             res = row.get("resolution") or [360, 640]
@@ -193,7 +347,23 @@ def build_frozen_episode_index(
                                 break
                     counts[source_name][sp] = added
                 else:
-                    counts[source_name][sp] = 0
+                    scanned: list[dict] = []
+                    seen_dirs: set[Path] = set()
+                    for cand in (root / sp, root / "episodes" / sp):
+                        if not cand.is_dir():
+                            continue
+                        resolved = cand.resolve()
+                        if resolved in seen_dirs:
+                            continue
+                        seen_dirs.add(resolved)
+                        remaining = max(0, max_per_root_split - len(scanned)) if max_per_root_split else 0
+                        scanned.extend(_scan_split_dir_episodes(
+                            source_name, cand, max_items=remaining, dedup_cf=dedup_build_v2_cf,
+                        ))
+                        if max_per_root_split and len(scanned) >= max_per_root_split:
+                            break
+                    index[sp].extend(scanned)
+                    counts[source_name][sp] = len(scanned)
 
     payload = {
         "schema": "m1-vggt-episode-index-v1",

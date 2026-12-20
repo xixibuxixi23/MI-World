@@ -65,9 +65,26 @@ def process_split(
     step_inside: float,
     carve_margin: float,
 ) -> tuple[int, int]:
-    # Filter to this rank's shard and skip already-cached files
+    def _skeleton_cache_valid(cache_path: Path, expected_ep: str) -> bool:
+        if not cache_path.is_file():
+            return False
+        try:
+            with np.load(cache_path, allow_pickle=False) as z:
+                if "episode_path" not in z:
+                    return False
+                return str(z["episode_path"].item()) == expected_ep
+        except Exception:
+            return False
+
+    # Filter to this rank's shard and skip only caches verified for the same episode path
     my_indices = [i for pos, i in enumerate(target_indices) if pos % world == rank]
-    todo = [i for i in my_indices if not (out_dir / f"{split_name}_{i:06d}.npz").is_file()]
+    todo = [
+        i for i in my_indices
+        if not _skeleton_cache_valid(
+            out_dir / f"{split_name}_{i:06d}.npz",
+            str(Path(episodes[i]["path"]).resolve()),
+        )
+    ]
     skipped = len(my_indices) - len(todo)
     if not todo:
         return 0, skipped
@@ -103,6 +120,7 @@ def process_split(
             k_soft=skel["k_soft"].astype(bool),
             conf_surf=skel["conf_surf"].astype(np.float16),
             conf_free=skel["conf_free"].astype(np.float16),
+            episode_path=np.array(str(Path(episodes[idx]["path"]).resolve())),
         )
         os.replace(tmp_path, out_path)
         return 1

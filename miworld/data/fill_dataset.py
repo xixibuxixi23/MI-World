@@ -548,7 +548,14 @@ class Stage2CompletionDataset(Dataset):
         if use_visible:
             oof_path = self.oof_dir / f"{self.split}_{idx:06d}.npz" if self.oof_dir else None
             if oof_path is not None and oof_path.is_file():
-                with np.load(oof_path) as z:
+                with np.load(oof_path, allow_pickle=False) as z:
+                    if "episode_path" in z:
+                        cached_ep = str(z["episode_path"].item())
+                        if cached_ep != str(ep_dir.resolve()):
+                            raise RuntimeError(
+                                f"Skeleton cache mismatch at {oof_path}: cached for {cached_ep!r}, "
+                                f"but current episode is {str(ep_dir.resolve())!r}"
+                            )
                     voxel_vis = z["voxel_vis"].astype(np.int64)
                     k_lock_surf = z["k_lock_surf"].astype(bool)
                     k_lock_free = z["k_lock_free"].astype(bool)
