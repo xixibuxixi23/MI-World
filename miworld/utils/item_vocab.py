@@ -9,9 +9,10 @@ Vocabulary summary across the MI-World v1 stack:
           - Dataset 12 (mcl_tools:shovel_iron) -> Local Writer: 12 | World Generator: 12
           - Dataset 13 (mcl_core:sandstone)    -> Local Writer: 12 | World Generator: 5  (mcl_core:stonebrick)
           - Dataset 14 (mcl_tools:axe_iron)    -> Local Writer: 12 | World Generator: 9  (mcl_tools:pick_iron)
+          - OOV / mcl_tools:sword_iron         -> Local Writer: 12 | World Generator: 0
 
 During closed-loop rollouts, ``ItemVocabBridge`` disambiguates Local World Writer's collapsed slot 12
-back into World Generator's exact {5, 9, 12} slot using each resident's initial hotbar and the
+back into World Generator's exact {0, 5, 9, 12} slot using each resident's initial hotbar and the
 executed slot-selection actions (channels 12..20, highest pressed slot wins).
 """
 from __future__ import annotations
@@ -55,6 +56,8 @@ LOCAL_WRITER_ITEMS: dict[str, int] = {
     "mcl_tools:pick_iron": 9,
     "miworld_task:npc_axe": 10,
     "miworld_task:npc_sword": 11,
+    "textagent_task:npc_axe": 10,
+    "textagent_task:npc_sword": 11,
     "mcl_tools:shovel_iron": 12,
     "mcl_core:sandstone": 12,
     "mcl_tools:axe_iron": 12,
@@ -65,11 +68,14 @@ LOCAL_WRITER_ITEMS: dict[str, int] = {
 GENERATOR_ITEM_REMAP: dict[int, int] = {13: 5, 14: 9}
 ITEM_REMAP: dict[int, int] = GENERATOR_ITEM_REMAP
 GENERATOR_ITEMS: dict[str, int] = {
-    name: GENERATOR_ITEM_REMAP.get(raw_id, raw_id) for name, raw_id in DATASET_ITEMS.items()
+    **{name: GENERATOR_ITEM_REMAP.get(raw_id, raw_id) for name, raw_id in DATASET_ITEMS.items()},
+    "textagent_task:npc_axe": 10,
+    "textagent_task:npc_sword": 11,
+    "mcl_tools:sword_iron": 0,
 }
 
 LOCAL_COLLAPSED_ID = 12
-LOCAL_COLLAPSED_GENERATOR_TARGETS = frozenset({5, 9, 12})
+LOCAL_COLLAPSED_GENERATOR_TARGETS = frozenset({0, 5, 9, 12})
 HOTBAR_SLOTS = 9
 HOTBAR_ACTION_OFFSET = 12
 
@@ -195,7 +201,7 @@ class ItemVocabBridge:
     def from_item_names(cls, hotbar_names: Sequence[Sequence[str]]) -> "ItemVocabBridge":
         """Build a bridge directly from item-name strings (shape ``[A, 9]``)."""
         mapped = [
-            [GENERATOR_ITEMS.get(str(name).split(" ")[0], LOCAL_COLLAPSED_ID) for name in row[:HOTBAR_SLOTS]]
+            [GENERATOR_ITEMS.get(str(name).split(" ")[0], 0) for name in row[:HOTBAR_SLOTS]]
             for row in hotbar_names
         ]
         return cls(mapped)
