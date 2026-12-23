@@ -3,6 +3,8 @@
   "use strict";
 
   const SPEEDS = [1.0, 1.5, 0.5];
+  const PLAY_MARGIN = 140;
+  const EVICT_MARGIN = 900;
 
   // ---------- 1. Reading Progress & Deterministic Scroll-Spy ----------
   const progressBar = document.getElementById("scroll-progress");
@@ -11,7 +13,7 @@
     .map((a) => ({ a, sec: document.querySelector(a.getAttribute("href")) }))
     .filter((x) => x.sec);
 
-  function onScroll() {
+  function updateScrollUI() {
     const y = window.scrollY || document.documentElement.scrollTop || 0;
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     if (progressBar) {
@@ -29,14 +31,18 @@
       a.setAttribute("aria-current", a.getAttribute("href") === activeId ? "true" : "false");
     });
   }
-  window.addEventListener("scroll", onScroll, { passive: true });
+
   navLinks.forEach((a) => a.addEventListener("click", () => a.blur()));
-  onScroll();
 
-  // ---------- 2. Viewport-Armed Video Lazy-Loader & Autoplay ----------
+  // ---------- 2. Strict Viewport Video Scheduler (Zero Bandwidth Starvation) ----------
   let lightboxOpen = false;
+  const allVideos = Array.from(document.querySelectorAll(".cinema-frame video"));
 
-  function isInViewport(el, margin = 140) {
+  function isHiddenTab(v) {
+    return Boolean(v && v.closest(".tab-panel:not(.active)"));
+  }
+
+  function isInViewport(el, margin = PLAY_MARGIN) {
     if (!el) return false;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return false;
@@ -44,75 +50,86 @@
   }
 
   function armVideo(v) {
-    if (!v) return;
-    if (!v.getAttribute("src") && v.dataset.src) {
-      v.preload = "metadata";
-      const base = v.dataset.src;
-      v.setAttribute("src", base.includes("#") ? base : `${base}#t=0.05`);
+    if (!v || !v.dataset.src) return;
+    if (v.getAttribute("src") !== v.dataset.src) {
+      v.preload = "auto";
+      v.setAttribute("src", v.dataset.src);
       v.load();
     }
   }
 
-  function primeActiveVideos() {
-    document.querySelectorAll(".cinema-frame video").forEach((v) => {
-      if (!v.closest(".tab-panel:not(.active)")) {
-        armVideo(v);
-      }
-    });
+  function disarmVideo(v) {
+    if (!v) return;
+    v.pause();
+    if (v.hasAttribute("src")) {
+      v.removeAttribute("src");
+      v.preload = "none";
+      // Calling load() after removing src aborts any in-flight HTTP range fetch
+      // and immediately restores the crisp poster image without layout shift.
+      v.load();
+    }
   }
 
   function syncVisibleVideos() {
-    document.querySelectorAll(".cinema-frame video").forEach((v) => {
-      const hiddenPanel = v.closest(".tab-panel:not(.active)");
-      if (!lightboxOpen && !hiddenPanel && isInViewport(v, 220)) {
+    for (const v of allVideos) {
+      if (isHiddenTab(v)) {
+        disarmVideo(v);
+        continue;
+      }
+      if (lightboxOpen) {
+        // Free sockets for the lightbox clip if inline video is still buffering
+        if (v.readyState < 4) {
+          disarmVideo(v);
+        } else {
+          v.pause();
+        }
+        continue;
+      }
+      if (isInViewport(v, PLAY_MARGIN)) {
         armVideo(v);
         if (!v.dataset.userPaused) {
           v.play().catch(() => {});
         }
+      } else if (!isInViewport(v, EVICT_MARGIN)) {
+        disarmVideo(v);
       } else {
         v.pause();
       }
+    }
+  }
+
+  let rafScheduled = false;
+  function scheduleSync() {
+    if (rafScheduled) return;
+    rafScheduled = true;
+    requestAnimationFrame(() => {
+      rafScheduled = false;
+      updateScrollUI();
+      syncVisibleVideos();
     });
   }
 
-  let vidIO = null;
-  if ("IntersectionObserver" in window) {
-    // Pre-decode first frames well ahead of viewport so cards never flash blank boxes
-    const preloadIO = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const v = entry.target;
-          if (entry.isIntersecting && !v.closest(".tab-panel:not(.active)")) {
-            armVideo(v);
-            preloadIO.unobserve(v);
-          }
-        });
-      },
-      { rootMargin: "900px 0px", threshold: 0.01 }
-    );
-    document.querySelectorAll(".cinema-frame video").forEach((v) => preloadIO.observe(v));
+  window.addEventListener("scroll", scheduleSync, { passive: true });
+  window.addEventListener("resize", scheduleSync, { passive: true });
 
-    vidIO = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const v = entry.target;
-          const hiddenPanel = v.closest(".tab-panel:not(.active)");
-          if (!lightboxOpen && entry.isIntersecting && !hiddenPanel) {
-            armVideo(v);
-            if (!v.dataset.userPaused) {
-              v.play().catch(() => {});
-            }
-          } else {
-            v.pause();
-          }
-        });
-      },
-      { rootMargin: "200px 0px", threshold: 0.1 }
+  if ("IntersectionObserver" in window) {
+    const playIO = new IntersectionObserver(
+      () => scheduleSync(),
+      { rootMargin: `${PLAY_MARGIN}px 0px`, threshold: 0.05 }
     );
-    document.querySelectorAll(".cinema-frame video").forEach((v) => vidIO.observe(v));
-  } else {
-    primeActiveVideos();
+    const evictIO = new IntersectionObserver(
+      () => scheduleSync(),
+      { rootMargin: `${EVICT_MARGIN}px 0px`, threshold: 0 }
+    );
+    allVideos.forEach((v) => {
+      playIO.observe(v);
+      evictIO.observe(v);
+    });
   }
+
+  // Initial pass
+  updateScrollUI();
+  syncVisibleVideos();
 
   // ---------- 3. Single-Active Category Tabs (Gallery) ----------
   const catTabs = Array.from(document.querySelectorAll(".cat-tab"));
@@ -126,30 +143,20 @@
         t.classList.toggle("active", on);
         t.setAttribute("aria-selected", on ? "true" : "false");
       });
+      // First disarm all hidden panels immediately to free HTTP/2 bandwidth
       tabPanels.forEach((panel) => {
         const on = panel.dataset.panel === target;
         panel.classList.toggle("active", on);
-        panel.querySelectorAll("video").forEach((v) => {
-          if (on) {
-            armVideo(v);
-            if (vidIO) {
-              vidIO.unobserve(v);
-              vidIO.observe(v);
-            }
-            if (!lightboxOpen && isInViewport(v, 220)) {
-              if (!v.dataset.userPaused) {
-                v.play().catch(() => {});
-              }
-            }
-          } else {
-            v.pause();
-          }
-        });
+        if (!on) {
+          panel.querySelectorAll("video").forEach((v) => disarmVideo(v));
+        }
       });
+      // Then arm ONLY the 2–4 cards actually visible in the viewport
+      requestAnimationFrame(() => syncVisibleVideos());
     });
   });
 
-  // ---------- 6. Fullscreen Cinema Lightbox ----------
+  // ---------- 4. Fullscreen Cinema Lightbox ----------
   const lightbox = document.getElementById("lightbox");
   const lbTitle = document.getElementById("lb-title");
   const lbMedia = document.getElementById("lb-media");
@@ -172,8 +179,11 @@
         : item.title || "Demo Preview";
     }
     if (lbMedia) {
+      const oldVid = lbMedia.querySelector("video");
+      if (oldVid) disarmVideo(oldVid);
       lbMedia.innerHTML = "";
       const vid = document.createElement("video");
+      if (item.poster) vid.poster = item.poster;
       vid.src = item.src;
       vid.controls = true;
       vid.autoplay = true;
@@ -189,7 +199,7 @@
 
   function openLightbox(items, idx) {
     lightboxOpen = true;
-    document.querySelectorAll(".cinema-frame video").forEach((v) => v.pause());
+    syncVisibleVideos();
     lbItems = items;
     lbSpeedIdx = 0;
     renderLightbox(idx);
@@ -205,19 +215,23 @@
       lightbox.classList.remove("open");
       document.body.style.overflow = "";
     }
-    if (lbMedia) lbMedia.innerHTML = "";
+    if (lbMedia) {
+      const oldVid = lbMedia.querySelector("video");
+      if (oldVid) disarmVideo(oldVid);
+      lbMedia.innerHTML = "";
+    }
     syncVisibleVideos();
   }
 
   function collectVisibleFrames() {
     const list = [];
     document.querySelectorAll(".cinema-frame").forEach((frame) => {
-      const inactive = frame.closest(".tab-panel:not(.active)");
-      if (inactive) return;
+      if (frame.closest(".tab-panel:not(.active)")) return;
       const vid = frame.querySelector("video");
       if (!vid) return;
-      const src = vid.getAttribute("src") || vid.dataset.src || "";
+      const src = vid.dataset.src || vid.getAttribute("src") || "";
       if (!src) return;
+      const poster = vid.getAttribute("poster") || "";
       let title = "";
       let spec = "";
       const item = frame.closest(".video-item");
@@ -227,7 +241,7 @@
         title = t ? t.textContent.trim() : "";
         spec = s ? s.textContent.trim() : "";
       }
-      list.push({ frame, src, title, spec });
+      list.push({ frame, src, poster, title, spec });
     });
     return list;
   }
@@ -263,7 +277,7 @@
     if (e.key === "ArrowRight") renderLightbox(lbIdx + 1);
   });
 
-  // ---------- 7. Copy BibTeX & Placeholder Link Guard ----------
+  // ---------- 5. Copy BibTeX & Placeholder Link Guard ----------
   document.querySelectorAll("a[data-placeholder-link]").forEach((a) => {
     a.addEventListener("click", (e) => {
       if (a.getAttribute("href") === "#") {
